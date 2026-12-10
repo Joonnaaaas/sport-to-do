@@ -85,39 +85,45 @@ const RACES = [
 const LIME='#C8F031',BLUE='#5AB8FF',ORANGE='#FF9A3C',MUTED='#A1A9B4';
 /* ==== PLAN : semaines mises à jour par la tâche du dimanche ==== */
 var PROG = {
-  A: { title: 'Full Body A', sub: 'Jambes lourdes · 7 exercices', ex: [
+  A: { title: 'Full Body A', sub: 'Jambes lourdes · 9 exercices', ex: [
     { n: 'Squat barre', s: 4, lo: 6, hi: 8, w: 55, bar: true, step: 2.5, rest: 90 },
     { n: 'Leg curl assis', s: 3, lo: 10, hi: 10, w: 35, step: 2.5, rest: 90 },
+    { n: 'Leg extension', s: 3, lo: 10, hi: 12, w: 40, step: 2.5, rest: 60 },
     { n: 'Tractions lestées', s: 4, lo: 6, hi: 8, w: 5, lest: true, step: 2.5, rest: 90 },
-    { n: 'Développé incliné haltères', s: 3, lo: 8, hi: 10, w: 15, db: true, step: 2.5, rest: 90 },
+    { n: 'Développé incliné barre', s: 3, lo: 8, hi: 10, w: 40, bar: true, step: 2.5, rest: 90 },
     { n: 'Tirage horizontal', s: 3, lo: 10, hi: 10, w: 40, step: 2.5, rest: 90 },
     { n: 'Mollets debout', s: 3, lo: 12, hi: 15, w: 20, step: 2.5, rest: 60 },
+    { n: 'Curl biceps dos à la poulie', s: 3, lo: 10, hi: 10, w: 15, step: 1, rest: 60 },
     { n: 'Relevés de jambes suspendu', s: 3, lo: 10, hi: 12, w: 'pdc', rest: 60 }
   ]},
-  U: { title: 'Upper', sub: 'Haut du corps · 7 exercices', ex: [
+  U: { title: 'Upper', sub: 'Haut du corps · 9 exercices', ex: [
     { n: 'Développé couché haltères', s: 4, lo: 6, hi: 8, w: 22.5, db: true, step: 2.5, rest: 90 },
     { n: 'Tirage vertical', s: 3, lo: 8, hi: 10, w: 40, step: 2.5, rest: 90 },
     { n: 'Développé militaire', s: 3, lo: 8, hi: 10, w: null, db: true, step: 1, rest: 90 },
     { n: 'Dips lestés', s: 3, lo: 8, hi: 10, w: 5, lest: true, step: 2.5, rest: 90 },
     { n: 'Face pull', s: 3, lo: 15, hi: 15, w: null, step: 1, rest: 60 },
-    { n: 'Curl marteau + extension triceps', s: 3, lo: 12, hi: 12, w: null, step: 1, rest: 75 },
+    { n: 'Pec deck (oiseaux pecs)', s: 3, lo: 12, hi: 12, w: null, step: 2.5, rest: 60 },
+    { n: 'Curl marteau', s: 3, lo: 12, hi: 12, w: null, db: true, step: 1, rest: 60 },
+    { n: 'Extension triceps à la poulie', s: 3, lo: 12, hi: 12, w: 15, step: 1, rest: 60 },
     { n: 'Circuit abdos', s: 3, lo: 40, hi: 40, w: 'pdc', rest: 20, circuit: { ex: ['Crunch', 'Criss cross', 'Russian twist avec ballon'], on: 40, off: 20 } }
   ]},
-  H: { title: 'Haut du corps B', sub: 'Semaine récup · pas de jambes · 5 exercices', ex: [
+  H: { title: 'Haut du corps B', sub: 'Semaine récup · pas de jambes · 6 exercices', ex: [
     { n: 'Tractions', s: 3, lo: 8, hi: 10, w: 'pdc', rest: 90 },
     { n: 'Tirage bas Smith', s: 3, lo: 10, hi: 10, w: null, step: 2.5, rest: 90 },
     { n: 'Écartés poulie', s: 3, lo: 12, hi: 12, w: null, step: 1, rest: 60 },
     { n: 'Curl unilatéral au banc', s: 3, lo: 10, hi: 10, w: 10, step: 1, rest: 60 },
-    { n: 'Planche latérale', s: 3, lo: 30, hi: 30, w: 'pdc', time: true, unit: ' s/côté', rest: 45 }
+    { n: 'Barre au front', s: 3, lo: 10, hi: 12, w: null, step: 2.5, rest: 60 },
+    { n: 'Relevés de jambes suspendu', s: 3, lo: 10, hi: 12, w: 'pdc', rest: 60 }
   ]},
-  B: { title: 'Full Body B', sub: 'Jambes légères · 7 exercices', ex: [
-    { n: 'Fentes bulgares', s: 3, lo: 8, hi: 8, w: 10, db: true, step: 2.5, unit: '/jambe', rest: 90 },
+  B: { title: 'Full Body B', sub: 'Jambes légères · 8 exercices', ex: [
+    { n: 'Leg press', s: 3, lo: 10, hi: 10, w: null, step: 5, rest: 90 },
     { n: 'Hip thrust', s: 3, lo: 10, hi: 10, w: 50, bar: true, step: 2.5, rest: 90 },
     { n: 'Tractions', s: 3, lo: 8, hi: 10, w: 'pdc', rest: 90 },
     { n: 'Tirage bas Smith', s: 3, lo: 10, hi: 10, w: null, step: 2.5, rest: 90 },
     { n: 'Écartés poulie', s: 3, lo: 12, hi: 12, w: null, step: 1, rest: 60 },
     { n: 'Curl unilatéral au banc', s: 3, lo: 10, hi: 10, w: 10, step: 1, rest: 60 },
-    { n: 'Planche latérale', s: 3, lo: 30, hi: 30, w: 'pdc', time: true, unit: ' s/côté', rest: 45 }
+    { n: 'Barre au front', s: 3, lo: 10, hi: 12, w: null, step: 2.5, rest: 60 },
+    { n: 'Relevés de jambes suspendu', s: 3, lo: 10, hi: 12, w: 'pdc', rest: 60 }
   ]}
 };
 var DAYS_S = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
@@ -254,7 +260,7 @@ if(JSON.stringify(S.weights).startsWith('[68.4,68.6,68.5,68.8,68.7,69'))S.weight
 const doneOn=(t,kind)=>{const o=S.done[t]||{};return kind==='muscu'?!!o.muscu:(!!o.course||COROS_DONE.indexOf(t)>=0)};
 const viaCoros=t=>COROS_DONE.indexOf(t)>=0;
 if(!S.slot)S.slot={};
-if(S.wOver['U:0']!==undefined&&S.wOver['U:0']<22.5)delete S.wOver['U:0'];
+Object.keys(S.wOver).forEach(k=>{if(/^[A-Z]:\d+$/.test(k))delete S.wOver[k]});
 const isRun=d=>!!d&&(d.kind==='course'||d.kind==='test');
 let _cor=null,_corKey='';
 function corosSlots(){
@@ -288,7 +294,7 @@ const titleOf=d=>!d?'—':(d.kind==='muscu'?PROG[d.prog].title:(d.thursday?'Séa
 const subOf=d=>d.kind==='muscu'?(d.light||PROG[d.prog].sub):(d.thursday?d.q:d.sub);
 const kindOf=d=>d.kind==='muscu'?'Muscu':(d.kind==='test'?'Objectif':(d.kind==='repos'?'Repos':(d.thursday?'Course · qualité 5 km':(d.optional?'Course · optionnel':'Course'))));
 const colOf=d=>d.kind==='muscu'?LIME:(d.kind==='course'?BLUE:(d.kind==='test'?ORANGE:MUTED));
-function exOf(p,i){const e=Object.assign({},PROG[p].ex[i]);const o=S.wOver[p+':'+i];if(o!==undefined&&e.w!=='pdc')e.w=o;return e}
+function exOf(p,i){const e=Object.assign({},PROG[p].ex[i]);const o=S.wOver[PROG[p].ex[i].n];if(o!==undefined&&e.w!=='pdc')e.w=o;return e}
 function nextMuscuK(){for(let k=todayK();k<PLAN.length*7;k++){const x=planDay(k);if(x&&x.kind==='muscu'&&!stateK(k))return k}for(let k=todayK();k<PLAN.length*7;k++){const x=planDay(k);if(x&&x.kind==='muscu')return k}return -1}
 function todayProg(){const k=nextMuscuK();return k>=0?planDay(k).prog:'A'}
 function sess(){return S.sess&&S.sess.date===todayISO()?S.sess:null}
@@ -298,8 +304,9 @@ function startSess(k){
   S.sess={date:todayISO(),k:k,prog:p,cur:0,set:0,phase:'set',cw:typeof e.w==='number'?e.w:0,cr:e.hi,restEnd:0,restTotal:0,logs:PROG[p].ex.map(()=>[]),dec:{},start:Date.now(),end:0};
   save();
 }
-function nextEx(s){if(s.cur+1<s.logs.length)setTo(s.cur+1);else{s.phase='done';s.end=Date.now();if(s.k>=0)S.slot[s.k]='done';else (S.done[s.date]=S.done[s.date]||{}).muscu=s.prog}}
-function setTo(i){const s=S.sess,e=exOf(s.prog,i);s.cur=i;s.set=0;s.phase='set';s.cw=typeof e.w==='number'?e.w:0;s.cr=e.hi}
+function exDone(s,i){return !!s.dec[i]}
+function nextEx(s){const n=s.logs.length;for(let j=1;j<=n;j++){const i=(s.cur+j)%n;if(!exDone(s,i)){setTo(i);return}}{s.phase='done';s.end=Date.now();if(s.k>=0)S.slot[s.k]='done';else (S.done[s.date]=S.done[s.date]||{}).muscu=s.prog}}
+function setTo(i){const s=S.sess,e=exOf(s.prog,i),L=s.logs[i]||[];s.cur=i;s.set=L.length;s.phase=L.length>=e.s?'decision':'set';s.cw=L.length&&typeof L[L.length-1].w==='number'?L[L.length-1].w:(typeof e.w==='number'?e.w:0);s.cr=L.length?L[L.length-1].r:e.hi}
 
 /* ---- actions ---- */
 const A={
@@ -322,7 +329,7 @@ const A={
   decide(i){
     const s=S.sess,e=exOf(s.prog,s.cur),o=decisionOpts(s,e)[i],L=s.logs[s.cur];
     s.dec[s.cur]={tag:o.tag,up:o.up};
-    if(e.w!=='pdc'){const used=L.length?L[0].w:s.cw;S.wOver[s.prog+':'+s.cur]=Math.max(0,(used||0)+(o.delta||0))}
+    if(e.w!=='pdc'){const used=L.length?L[0].w:s.cw;S.wOver[e.n]=Math.max(0,(used||0)+(o.delta||0))}
     if(L.length){const v=e.w==='pdc'?Math.max(...L.map(l=>l.r)):Math.max(...L.map(l=>l.w||0));S.plog=S.plog||{};const G=S.plog[e.n]=S.plog[e.n]||[];if(G.length&&G[G.length-1].d===s.date)G[G.length-1].v=v;else G.push({d:s.date,v:v})}
     S.last[e.n]=L.map(l=>l.r+(e.time?' s':'')).join(', ').replace(/^/,e.w==='pdc'?(e.time?'':'PDC × '):short(wLabel(e,L[0].w))+' × ');
     nextEx(s);
@@ -330,6 +337,7 @@ const A={
   cStart(){const s=S.sess,e=exOf(s.prog,s.cur);s.phase='circuit';s.cStep=0;s.cEnd=Date.now()+cInfo(e,0).dur*1000},
   cNext(){const s=S.sess;s.cEnd=Date.now();cAdvance(s,exOf(s.prog,s.cur))},
   cStop(){const s=S.sess;s.cStep++;cFinish(s,exOf(s.prog,s.cur))},
+  goEx(v){const s=S.sess,i=+v;if(!s||s.phase==='done'||s.phase==='circuit'||exDone(s,i))return;setTo(i)},
   skipEx(){const s=S.sess;s.logs[s.cur]=[];s.dec[s.cur]={tag:'skip',up:false};nextEx(s)},
   
   restart(){startSess(S.sess?S.sess.k:undefined)},
@@ -455,12 +463,20 @@ function vCircuit(s,e){
     <div class="g2" style="width:100%"><button type="button" class="sec" data-a="cNext" style="height:56px">Passer ›</button><button type="button" class="sec" data-a="cStop" style="height:56px;color:${MUTED}">Terminer</button></div>
   </div>`;
 }
+function exTodo(s){
+  const rows=s.logs.map((L,i)=>{const x=exOf(s.prog,i),d=s.dec[i],sk=d&&d.tag==='skip',ok=d&&!sk,cur=i===s.cur;
+    const st=ok?`<span style="width:26px;height:26px;border-radius:13px;background:${LIME};display:flex;align-items:center;justify-content:center;flex:none"><svg width="12" height="9" viewBox="0 0 16 12" aria-hidden="true"><path d="M1.5 6.5l4 4 9-9" stroke="#0B0D10" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`
+      :`<span class="mut" style="font-size:12px;font-weight:700;white-space:nowrap">${sk?'Sauté':(cur?'En cours':(L.length?L.length+'/'+x.s+' séries':''))}</span>`;
+    return `<button type="button" data-a="goEx" data-v="${i}" ${d?'disabled':''} style="min-height:52px;border-radius:14px;border:1px solid ${cur?'#F3F5F7':(ok?'rgba(200,240,49,.35)':'#262B33')};background:${ok?'rgba(200,240,49,.08)':'var(--card)'};color:var(--ink);padding:8px 12px;display:flex;align-items:center;gap:10px;text-align:left;${sk?'opacity:.5;':''}">
+      <span class="num mut" style="width:18px;font-size:16px;flex:none">${i+1}</span><span style="flex:1;font-size:15px;font-weight:${cur?800:600};${ok?'color:'+LIME:''}">${x.n}</span>${st}</button>`}).join('');
+  return `<div style="display:flex;flex-direction:column;gap:8px;margin-top:6px"><div class="row"><div class="lbl">Exercices de la séance</div><div class="mut" style="font-size:12px">touche pour changer</div></div>${rows}</div>`;
+}
 function vSeance(){
   const s=sess();
   if(!s)return `<div class="row"><a class="round" href="#aujourdhui" aria-label="Retour">${'<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2L2 8l6 6" stroke="#F3F5F7" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</a></div>
     <div class="h1">Pas de séance en cours</div><button type="button" class="big" data-a="start">Démarrer ${PROG[todayProg()].title}</button>`;
   const P=PROG[s.prog],n=s.logs.length,e=exOf(s.prog,s.cur),isPdc=e.w==='pdc',done=s.phase==='done';
-  const segs=s.logs.map((_,i)=>`<div style="height:5px;border-radius:3px;background:${i<s.cur||(i===s.cur&&done)?LIME:(i===s.cur?'#6B7A2A':'#262B33')}"></div>`).join('');
+  const segs=s.logs.map((_,i)=>`<div style="height:5px;border-radius:3px;background:${s.dec[i]&&s.dec[i].tag==='skip'?'#4A525D':(exDone(s,i)?LIME:(i===s.cur?'#6B7A2A':'#262B33'))}"></div>`).join('');
   let body='';
   if(e.circuit&&s.phase!=='done'){body=vCircuit(s,e)}
   else if(s.phase==='set'){
@@ -503,7 +519,7 @@ function vSeance(){
       <div style="text-align:center"><div style="font-size:15px;font-weight:700">${P.title}</div><div class="mut" style="font-size:12px">${done?'Terminée':'Exercice '+(s.cur+1)+' sur '+n}</div></div>
       <a class="round" href="#recap" aria-label="Voir le récap"><svg width="18" height="16" viewBox="0 0 18 16" aria-hidden="true"><path d="M1 2h16M1 8h16M1 14h10" stroke="#F3F5F7" stroke-width="2" stroke-linecap="round"/></svg></a>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(${n},minmax(0,1fr));gap:4px">${segs}</div>${body}`;
+    <div style="display:grid;grid-template-columns:repeat(${n},minmax(0,1fr));gap:4px">${segs}</div>${body}${done||s.phase==='circuit'?'':exTodo(s)}`;
 }
 
 function skipped(s){return Object.values(s.dec).filter(d=>d.tag==='skip').length}
