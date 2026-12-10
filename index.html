@@ -68,6 +68,8 @@ const COROS = {
   charge: 'Charge court terme 65 · long terme 60 · statut COROS : optimisé',
   derniere: 'Aucune sortie cette semaine'
 };
+/* Courses repérées comme faites dans COROS (dates AAAA-MM-JJ), rempli par Claude */
+const COROS_DONE = [];
 /* ==== fin COROS ==== */
 
 const LIME='#C8F031',BLUE='#5AB8FF',ORANGE='#FF9A3C',MUTED='#A1A9B4';
@@ -246,9 +248,13 @@ const repsLabel=e=>e.s+' × '+(e.lo===e.hi?e.lo:e.lo+'–'+e.hi)+(e.unit||'');
 
 /* ---- état, gardé sur le téléphone ---- */
 const KEY='sporttodo-v1';
-let S={wOver:{},last:{},weights:[68.4,68.6,68.5,68.8,68.7,69.0,68.9,69.0],wtDraft:69.0,prot:{},crea:{},selWeek:null,selDay:null,pSel:0,sess:null};
+let S={wOver:{},last:{},weights:[68.4,68.6,68.5,68.8,68.7,69.0,68.9,69.0],wtDraft:69.0,prot:{},crea:{},done:{},selWeek:null,selDay:null,pSel:0,sess:null};
 try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+if(!S.done)S.done={};
+const doneOn=(t,kind)=>{const o=S.done[t]||{};return kind==='muscu'?!!o.muscu:(!!o.course||COROS_DONE.indexOf(t)>=0)};
+const viaCoros=t=>COROS_DONE.indexOf(t)>=0;
+const doneK=k=>{const d=planDay(k);return !!d&&doneOn(iso(kDate(k)),d.kind)};
 
 const now=()=>new Date();
 const todayISO=()=>iso(now());
@@ -267,6 +273,7 @@ function startSess(){
   S.sess={date:todayISO(),prog:p,cur:0,set:0,phase:'set',cw:typeof e.w==='number'?e.w:0,cr:e.hi,restEnd:0,restTotal:0,logs:PROG[p].ex.map(()=>[]),dec:{},start:Date.now(),end:0};
   save();
 }
+function nextEx(s){if(s.cur+1<s.logs.length)setTo(s.cur+1);else{s.phase='done';s.end=Date.now();(S.done[s.date]=S.done[s.date]||{}).muscu=s.prog}}
 function setTo(i){const s=S.sess,e=exOf(s.prog,i);s.cur=i;s.set=0;s.phase='set';s.cw=typeof e.w==='number'?e.w:0;s.cr=e.hi}
 
 /* ---- actions ---- */
@@ -290,20 +297,18 @@ const A={
     s.dec[s.cur]={tag:o.tag,up:o.up};
     if(e.w!=='pdc'){const used=L.length?L[0].w:s.cw;S.wOver[s.prog+':'+s.cur]=Math.max(0,(used||0)+(o.delta||0))}
     S.last[e.n]=L.map(l=>l.r+(e.time?' s':'')).join(', ').replace(/^/,e.w==='pdc'?(e.time?'':'PDC × '):short(wLabel(e,L[0].w))+' × ');
-    if(s.cur+1<s.logs.length)setTo(s.cur+1);else{s.phase='done';s.end=Date.now()}
+    nextEx(s);
   },
+  skipEx(){const s=S.sess;s.logs[s.cur]=[];s.dec[s.cur]={tag:'skip',up:false};nextEx(s)},
+  toggleDone(){const t=todayISO(),o=S.done[t]||{};if(o.course)delete o.course;else o.course=1;S.done[t]=o},
   restart(){startSess()},
   day(i){if(S.selWeek===null)S.selWeek=Math.floor(todayK()/7);S.selDay=+i},
   wk(v){const cur=S.selWeek===null?Math.floor(todayK()/7):S.selWeek;const k=Math.max(0,Math.min(PLAN.length-1,cur+(+v)));S.selWeek=k;S.selDay=k===Math.floor(todayK()/7)?todayK()%7:0},
   pick(i){S.pSel=+i},
   wtMinus(){S.wtDraft=Math.round((S.wtDraft-.1)*10)/10},
   wtPlus(){S.wtDraft=Math.round((S.wtDraft+.1)*10)/10},
-  wtSave(){S.weights=S.weights.concat([S.wtDraft]).slice(-8);flash='Pesée enregistrée'},
-  prot(i){const q=QUICK[+i];(S.prot[todayISO()]=S.prot[todayISO()]||[]).push({label:q[0],g:q[1]})},
-  protUndo(){const L=S.prot[todayISO()];if(L&&L.length)L.pop()},
-  crea(){const t=todayISO();if(S.crea[t])delete S.crea[t];else S.crea[t]=1}
+  wtSave(){S.weights=S.weights.concat([S.wtDraft]).slice(-8);flash='Pesée enregistrée'}
 };
-const QUICK=[['Whey',25],['Skyr',20],['Poulet',30],['3 œufs',18]];
 let flash='';
 
 function decisionOpts(s,e){
@@ -326,19 +331,16 @@ const ICON={
 const TABS=[['aujourdhui',"Aujourd'hui"],['programme','Programme'],['progres','Progrès'],['corps','Corps']];
 const CHECK='<svg width="22" height="16" viewBox="0 0 16 12" aria-hidden="true"><path d="M1.5 6.5l4 4 9-9" stroke="#0B0D10" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-function protToday(){return (S.prot[todayISO()]||[]).reduce((t,x)=>t+x.g,0)}
-function creaBtn(pad){const on=!!S.crea[todayISO()];return `<button type="button" data-a="crea" style="${pad};height:44px;border-radius:12px;border:1px solid ${on?LIME:'#2E343D'};background:${on?LIME:'#1B1F26'};color:${on?'#0B0D10':'#F3F5F7'};font-size:14px;font-weight:700">${on?'Créatine prise':'Créatine'}</button>`}
 
 function vAujourdhui(){
   const d=now(),TK=todayK(),day=planDay(TK),s=sess(),p=todayProg(),P=PROG[p];
-  const pt=protToday();
   let gK=-1;for(let g=TK;g<PLAN.length*7;g++){if(planDay(g).kind==='test'){gK=g;break}}const gD=gK>=0?planDay(gK):null,gDt=gK>=0?kDate(gK):null;const tm=planDay(TK+1);
   let main;
   if(day.kind==='muscu'){
-    const done=s&&s.phase==='done',started=s&&s.logs.some(L=>L.length);
+    const done=(s&&s.phase==='done')||doneOn(todayISO(),'muscu'),started=s&&s.logs.some(L=>L.length);
     const ex=P.ex.slice(0,3).map((x,i)=>{const e=exOf(p,i);return `<div class="row"><span>${e.n}</span><span class="mut" style="text-align:right">${repsLabel(e)} · ${short(wLabel(e,e.w)).replace('Poids du corps','PDC')}</span></div>`}).join('');
     main=`<div style="background:linear-gradient(160deg,#1E2A12 0%,#14171C 75%);border:1px solid #34401F;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px">
-      <div class="row"><div class="lbl" style="color:${LIME}">Séance du jour · muscu</div><div class="mut" style="font-size:13px">≈ 60 min</div></div>
+      <div class="row"><div class="lbl" style="color:${LIME}">Séance du jour · muscu</div><div style="font-size:13px;${done?'color:'+LIME+';font-weight:700':''}" class="${done?'':'mut'}">${done?'✓ Faite':'≈ 60 min'}</div></div>
       <div><div style="font-size:26px;font-weight:800;letter-spacing:-.5px">${P.title}</div><div class="mut" style="font-size:14px">${esc(subOf(day))}</div></div>
       <div style="display:flex;flex-direction:column;gap:6px;font-size:14px">${ex}<div class="mut" style="font-size:13px">+ ${P.ex.length-3} autres exercices</div></div>
       <button type="button" class="big" data-a="start"><svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 2l14 8-14 8z" fill="#0B0D10"/></svg>${done?'Séance terminée · voir':(started?'Reprendre · exercice '+(s.cur+1)+'/'+s.logs.length:'Démarrer la séance')}</button>
@@ -348,8 +350,9 @@ function vAujourdhui(){
     main=`<div class="card" style="border-radius:24px;padding:18px;gap:12px">
       <div class="lbl" style="color:${c}">Aujourd'hui · ${k.toLowerCase()}</div>
       <div><div style="font-size:26px;font-weight:800;letter-spacing:-.5px">${esc(t)}</div><div class="mut" style="font-size:14px">${esc(sub)}</div></div>
+      ${day.kind==='repos'?'':(viaCoros(todayISO())?`<div class="big" style="pointer-events:none">${CHECK}Faite · vue dans COROS</div>`:`<button type="button" class="${doneOn(todayISO(),'course')?'big':'sec'}" data-a="toggleDone" style="${doneOn(todayISO(),'course')?'':'height:60px;border-color:'+c+';color:'+c}">${doneOn(todayISO(),'course')?CHECK+'Séance faite':'Cocher comme faite'}</button>`)}
       <a class="sec" href="#programme">Voir la semaine</a>
-      <button type="button" class="sec" data-a="start" style="border-color:#34401F;color:${LIME}">Séance muscu quand même · ${P.title}</button>
+      ${day.kind==='repos'||doneOn(todayISO(),'course')?`<button type="button" class="sec" data-a="start" style="border-color:#34401F;color:${LIME}">Séance muscu quand même · ${P.title}</button>`:''}
     </div>`;
   }
   return `<div class="row" style="align-items:flex-end;padding-top:8px">
@@ -362,11 +365,9 @@ function vAujourdhui(){
     </div>
     ${main}
     <div class="mut" style="font-size:13px;padding:0 4px">Demain · ${esc(titleOf(tm))}${tm&&tm.kind!=='repos'?' ('+kindOf(tm).toLowerCase()+')':''}</div>
-    <div class="card">
-      <div class="row" style="align-items:baseline"><div style="font-size:15px;font-weight:600">Protéines</div><div class="mut" style="font-size:13px"><span class="num" style="font-size:22px;color:var(--ink)">${pt}</span> / 125 g</div></div>
-      <div style="height:10px;border-radius:5px;background:var(--line);overflow:hidden"><div style="height:100%;width:${Math.min(100,Math.round(pt/1.25))}%;background:${BLUE};border-radius:5px"></div></div>
-      <div style="display:flex;gap:8px"><button type="button" data-a="prot" data-v="0" style="flex:1;height:44px;border-radius:12px;border:1px solid #2E343D;background:var(--soft);color:var(--ink);font-size:14px;font-weight:700">+ Whey 25 g</button>${creaBtn('flex:1')}</div>
-    </div>
+    <a href="#running" class="card" style="text-decoration:none;color:inherit;border-color:#2B4A63">
+      <div class="row"><div><div class="lbl" style="color:${BLUE}">Mon programme running</div><div style="font-size:17px;font-weight:700;margin-top:2px">${runWeekSummary()}</div></div><span style="font-size:24px;color:${BLUE}" aria-hidden="true">›</span></div>
+    </a>
     <div class="card" style="gap:12px">
       <div class="row"><div style="font-size:15px;font-weight:600">Course · cette semaine</div><div class="chip">${esc(COROS.badge)}</div></div>
       <div class="g3">
@@ -398,7 +399,8 @@ function vSeance(){
       ${isPdc?'':`<div class="counter"><button type="button" class="step" data-a="wMinus" aria-label="Moins de poids">−</button><div style="text-align:center"><div class="num" style="font-size:52px;line-height:1">${e.w===null&&s.cw===0?'—':fmt(s.cw)}</div><div class="mut" style="font-size:13px">${wUnit}</div></div><button type="button" class="step" data-a="wPlus" aria-label="Plus de poids">+</button></div>`}
       <div class="counter"><button type="button" class="step" data-a="rMinus" aria-label="Moins">−</button><div style="text-align:center"><div class="num" style="font-size:52px;line-height:1">${s.cr}</div><div class="mut" style="font-size:13px">${e.time?'secondes':'reps'+(e.unit?' '+e.unit:'')+' · objectif '+(e.lo===e.hi?e.hi:e.lo+'–'+e.hi)}</div></div><button type="button" class="step" data-a="rPlus" aria-label="Plus">+</button></div>
       <button type="button" class="big" data-a="validate" style="height:76px;border-radius:22px;font-size:20px">${CHECK}Série validée</button>
-      <div class="mut" style="font-size:13px;text-align:center">Dernière fois : ${esc(S.last[e.n]||LAST0[e.n]||'premier passage')}</div>`;
+      <div class="mut" style="font-size:13px;text-align:center">Dernière fois : ${esc(S.last[e.n]||LAST0[e.n]||'premier passage')}</div>
+      ${s.set===0?`<button type="button" class="sec" data-a="skipEx" style="color:${MUTED}">Passer cet exercice</button>`:''}`;
   }else if(s.phase==='rest'){
     const left=Math.max(0,(s.restEnd-Date.now())/1000);
     body=`<div style="display:flex;flex-direction:column;gap:20px;align-items:center;padding-top:10px">
@@ -421,7 +423,7 @@ function vSeance(){
   }else{
     body=`<div style="display:flex;flex-direction:column;gap:18px;align-items:center;text-align:center;padding-top:50px">
       <div style="width:96px;height:96px;border-radius:48px;background:${LIME};display:flex;align-items:center;justify-content:center"><svg width="44" height="34" viewBox="0 0 16 12" aria-hidden="true"><path d="M1.5 6.5l4 4 9-9" stroke="#0B0D10" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-      <div style="font-size:30px;font-weight:800">Séance terminée</div><div class="mut" style="font-size:15px">${n} exercices · ${tonnage(s)} kg soulevés</div>
+      <div style="font-size:30px;font-weight:800">Séance terminée</div><div class="mut" style="font-size:15px">${n-skipped(s)} exercice${n-skipped(s)>1?'s':''}${skipped(s)?' · '+skipped(s)+' sauté'+(skipped(s)>1?'s':''):''} · ${tonnage(s)} kg soulevés</div>
       <a class="big" href="#recap">Voir le récap</a><a class="sec" href="#aujourdhui">Retour à l'accueil</a></div>`;
   }
   return `<div class="row">
@@ -432,6 +434,7 @@ function vSeance(){
     <div style="display:grid;grid-template-columns:repeat(${n},minmax(0,1fr));gap:4px">${segs}</div>${body}`;
 }
 
+function skipped(s){return Object.values(s.dec).filter(d=>d.tag==='skip').length}
 function tonnage(s){let t=0;s.logs.forEach((L,i)=>{const x=PROG[s.prog].ex[i];L.forEach(l=>{if(typeof l.w==='number'&&!x.lest)t+=l.w*l.r*(x.db?2:1)*(x.unit==='/jambe'?2:1)})});return Math.round(t)}
 
 function vRecap(){
@@ -439,7 +442,7 @@ function vRecap(){
   const back=`<a class="round" href="#seance" aria-label="Retour à la séance"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2L2 8l6 6" stroke="#F3F5F7" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
   if(!s)return `<div style="display:flex;align-items:center;gap:12px">${back}<div class="h1" style="font-size:26px">Récap</div></div><div class="mut">Aucune séance aujourd'hui.</div><a class="sec" href="#aujourdhui">Retour à l'accueil</a>`;
   const E=PROG[s.prog].ex,done=s.phase==='done';let sets=0,up=0;
-  const rows=s.logs.map((L,i)=>{if(!L.length)return '';const x=exOf(s.prog,i);sets+=L.length;const dd=s.dec[i];if(dd&&dd.up)up++;
+  const rows=s.logs.map((L,i)=>{const x=exOf(s.prog,i);if(s.dec[i]&&s.dec[i].tag==='skip')return `<div class="card" style="border-radius:18px;padding:14px;gap:6px;opacity:.6"><div class="row"><div style="font-size:16px;font-weight:700">${x.n}</div><div style="font-size:12px;font-weight:700;color:#0B0D10;background:${MUTED};border-radius:6px;padding:3px 8px">Sauté</div></div></div>`;if(!L.length)return '';sets+=L.length;const dd=s.dec[i];if(dd&&dd.up)up++;
     const tag=dd?(dd.up?'Prochaine fois '+dd.tag:(dd.tag==='='?'On garde':'Prochaine fois '+dd.tag)):'En cours',bg=dd?(dd.up?LIME:(dd.tag==='='?MUTED:ORANGE)):BLUE;
     return `<div class="card" style="border-radius:18px;padding:14px;gap:6px"><div class="row"><div style="font-size:16px;font-weight:700">${x.n}</div><div style="font-size:12px;font-weight:700;color:#0B0D10;background:${bg};border-radius:6px;padding:3px 8px;white-space:nowrap">${tag}</div></div>
       <div class="mut" style="font-size:14px">${L.map(l=>(l.w===null?(x.time?'':'PDC × '):short(wLabel(x,l.w))+' × ')+l.r+(x.time?' s':'')).join(' · ')}</div></div>`}).join('');
@@ -459,7 +462,7 @@ function vProgramme(){
   const sel=S.selDay===null||S.selWeek===null?(w===Math.floor(TK/7)?TK%7:0):S.selDay,day=PW.days[sel],dd=dayDate(w,sel);
   const days=PW.days.map((d,i)=>{const x=dayDate(w,i),on=i===sel,tod=w*7+i===TK;
     const dot=d.kind==='muscu'?LIME:(d.kind==='course'?(d.optional?'#3C6E91':BLUE):(d.kind==='test'?ORANGE:'#4A525D'));
-    return `<button type="button" data-a="day" data-v="${i}" aria-label="${cap(JOURS[x.getDay()])} ${x.getDate()} ${MOIS[x.getMonth()]}" style="height:70px;border-radius:14px;border:1px solid ${on?'#F3F5F7':(tod?LIME:'#262B33')};background:${on?'#F3F5F7':'#14171C'};color:${on?'#0B0D10':'#F3F5F7'};padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><span style="font-size:12px;font-weight:700">${DAYS_S[i]}</span><span class="num" style="font-size:20px">${x.getDate()}</span><span style="width:6px;height:6px;border-radius:3px;background:${dot}"></span></button>`}).join('');
+    return `<button type="button" data-a="day" data-v="${i}" aria-label="${cap(JOURS[x.getDay()])} ${x.getDate()} ${MOIS[x.getMonth()]}" style="height:70px;border-radius:14px;border:1px solid ${on?'#F3F5F7':(tod?LIME:'#262B33')};background:${on?'#F3F5F7':'#14171C'};color:${on?'#0B0D10':'#F3F5F7'};padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><span style="font-size:12px;font-weight:700">${DAYS_S[i]}</span><span class="num" style="font-size:20px">${x.getDate()}</span>${doneK(w*7+i)&&d.kind!=='repos'?`<span style="font-size:11px;font-weight:800;line-height:6px;color:${on?'#0B0D10':LIME}">✓</span>`:`<span style="width:6px;height:6px;border-radius:3px;background:${dot}"></span>`}</button>`}).join('');
   let exos='';
   if(day.kind==='muscu'){exos=PROG[day.prog].ex.map((_,i)=>{const x=exOf(day.prog,i);return `<div style="display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)"><div class="num mut" style="width:22px;font-size:18px">${i+1}</div><div style="flex:1"><div style="font-size:15px;font-weight:600">${x.n}</div><div class="mut" style="font-size:13px">${repsLabel(x)} · repos ${mmss(x.rest)}</div></div><div style="font-size:14px;font-weight:700;color:${x.w===null?ORANGE:'#F3F5F7'};text-align:right">${short(wLabel(x,x.w))}</div></div>`}).join('')}
   const w0=dayDate(w,0),w6=dayDate(w,6);
@@ -496,10 +499,6 @@ function vProgres(){
 function vCorps(){
   const W=S.weights,ylo=67.5,yhi=73.5,wy=v=>(160-(Math.min(yhi,Math.max(ylo,v))-ylo)/(yhi-ylo)*160).toFixed(1);
   const wp=W.map((v,i)=>(i*330/Math.max(1,W.length-1)).toFixed(1)+','+wy(v)).join(' ');
-  const L=S.prot[todayISO()]||[],pt=protToday(),left=125-pt;
-  const t=now(),bars=[];for(let k=6;k>=0;k--){const x=new Date(t.getFullYear(),t.getMonth(),t.getDate()-k),v=(S.prot[iso(x)]||[]).reduce((a,b)=>a+b.g,0);bars.push({v,l:'DLMMJVS'[x.getDay()],tod:k===0})}
-  let streak=0;for(let k=S.crea[todayISO()]?0:1;k<400;k++){const x=new Date(t.getFullYear(),t.getMonth(),t.getDate()-k);if(S.crea[iso(x)])streak++;else break}
-  const on=!!S.crea[todayISO()];
   return `<div style="padding-top:8px"><div class="mut" style="font-size:14px;font-weight:500">1 m 76 · objectif +1 kg/mois max</div><div class="h1">Corps</div></div>
     <div class="card" style="border-radius:22px">
       <div class="row" style="align-items:baseline"><div style="font-size:15px;font-weight:600">Poids hebdo</div><div><span class="num" style="font-size:30px">${fmt(W[W.length-1])}</span> <span class="mut" style="font-size:14px">kg</span></div></div>
@@ -512,26 +511,41 @@ function vCorps(){
         <div style="flex:1;text-align:center"><div class="num" style="font-size:30px;line-height:1">${S.wtDraft.toFixed(1).replace('.',',')}</div><div class="mut" style="font-size:12px">${flash||'pesée de lundi'}</div></div>
         <button type="button" data-a="wtPlus" aria-label="Plus 100 grammes" style="width:52px;height:52px;border-radius:14px;border:none;background:var(--btn);color:var(--ink);font-size:26px">+</button>
         <button type="button" data-a="wtSave" style="height:52px;padding:0 16px;border-radius:14px;border:none;background:${LIME};color:#0B0D10;font-size:15px;font-weight:800">OK</button></div>
-    </div>
-    <div class="card" style="border-radius:22px;gap:12px">
-      <div class="row" style="align-items:baseline"><div style="font-size:15px;font-weight:600">Protéines aujourd'hui</div><div><span class="num" style="font-size:30px;color:${BLUE}">${pt}</span> <span class="mut" style="font-size:14px">/ 125 g</span></div></div>
-      <div style="height:12px;border-radius:6px;background:var(--line);overflow:hidden"><div style="height:100%;width:${Math.min(100,Math.round(pt/1.25))}%;background:${BLUE}"></div></div>
-      <div class="mut" style="font-size:13px">${left>0?'Encore '+left+' g pour atteindre l’objectif':'Objectif atteint'}</div>
-      <div class="g2" style="gap:8px">${QUICK.map((q,i)=>`<button type="button" data-a="prot" data-v="${i}" style="height:52px;border-radius:14px;border:1px solid #2E343D;background:var(--soft);color:var(--ink);font-size:14px;font-weight:700">+ ${q[0]} ${q[1]} g</button>`).join('')}</div>
-      ${L.length?`<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px">${L.map(x=>`<div class="row" style="font-size:14px"><span style="color:#C9CFD6">${esc(x.label)}</span><span style="font-weight:700">${x.g} g</span></div>`).join('')}<button type="button" data-a="protUndo" style="align-self:flex-start;background:none;border:none;color:${MUTED};font-size:13px;padding:6px 0;text-decoration:underline">Annuler le dernier ajout</button></div>`:''}
-    </div>
-    <div class="card" style="border-radius:22px">
-      <div style="font-size:15px;font-weight:600">Protéines · 7 jours</div>
-      <div style="position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:110px">
-        <div style="position:absolute;left:0;right:0;bottom:${Math.round(125/150*110)}px;border-top:1px dashed ${MUTED};opacity:.6"></div>
-        ${bars.map(b=>`<div style="height:${Math.max(3,Math.round(Math.min(150,b.v)/150*110))}px;border-radius:6px;background:${b.tod?BLUE:(b.v>=125?'#3C6E91':'#2E343D')}"></div>`).join('')}</div>
-      <div class="mut" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;font-size:11px;text-align:center">${bars.map(b=>`<span style="${b.tod?'color:'+LIME+';font-weight:700':''}">${b.l}</span>`).join('')}</div>
-    </div>
-    <div class="row" style="background:var(--soft);border-radius:18px;padding:14px 16px"><div><div style="font-size:15px;font-weight:600">Créatine 3–5 g</div><div class="mut" style="font-size:13px">${on?'Prise aujourd’hui':'Pas encore prise aujourd’hui'}${streak?' · '+streak+' jour'+(streak>1?'s':'')+' d’affilée':''}</div></div>${creaBtn('padding:0 16px')}</div>`;
+    </div>`;
+}
+
+function runWeekSummary(){
+  const w=Math.floor(todayK()/7),PW=PLAN[w];if(!PW)return '';
+  let n=0,f=0;PW.days.forEach((d,i)=>{if(d.kind==='course'||d.kind==='test'){n++;if(doneK(w*7+i))f++}});
+  return 'Semaine '+(w+1)+' · '+f+'/'+n+' course'+(n>1?'s':'')+' faite'+(f>1?'s':'');
+}
+function vRunning(){
+  const TK=todayK(),cw=Math.floor(TK/7);
+  const weeks=PLAN.map((PW,w)=>{
+    const w0=dayDate(w,0),w6=dayDate(w,6),cur=w===cw,past=w<cw;
+    const tc=/Test|Course/.test(PW.tag)?ORANGE:(/Récup|allégée|Transition/.test(PW.tag)?MUTED:BLUE);
+    const rows=PW.days.map((d,i)=>{
+      const k=w*7+i,x=dayDate(w,i),dn=doneK(k),tod=k===TK,lab=DAYS_S[i]+' '+x.getDate();
+      if(d.kind==='course'||d.kind==='test'){const c=d.kind==='test'?ORANGE:(d.optional?'#3C6E91':BLUE);
+        return `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:12px;background:${tod?'rgba(90,184,255,.10)':'transparent'};border-left:4px solid ${c}">
+          <div class="mut" style="width:44px;flex:none;font-size:12px;font-weight:700;padding-top:2px">${lab}</div>
+          <div style="flex:1"><div style="font-size:15px;font-weight:700;color:${c}">${esc(titleOf(d))}${d.optional&&!/optionnel/.test(subOf(d))?' <span class="mut" style="font-weight:500;font-size:12px">· optionnel</span>':''}</div><div class="mut" style="font-size:13px">${esc(subOf(d))}</div></div>
+          ${dn?`<div style="flex:none;width:24px;height:24px;border-radius:12px;background:${LIME};display:flex;align-items:center;justify-content:center"><svg width="12" height="9" viewBox="0 0 16 12" aria-label="faite"><path d="M1.5 6.5l4 4 9-9" stroke="#0B0D10" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`:''}
+        </div>`}
+      if(d.kind==='muscu')return `<div style="display:flex;gap:10px;align-items:center;padding:2px 10px 2px 14px;font-size:12px"><div class="mut" style="width:44px;flex:none;font-weight:700">${lab}</div><div style="color:${LIME};opacity:.75;flex:1">Muscu · ${PROG[d.prog].title}</div>${dn?`<span style="color:${LIME};font-weight:800">✓</span>`:''}</div>`;
+      return '';
+    }).join('');
+    return `<div id="${cur?'curwk':'wk'+w}" class="card" style="gap:6px;${cur?'border-color:'+BLUE:''};${past?'opacity:.7':''}">
+      <div class="row"><div style="font-size:15px;font-weight:800">Semaine ${w+1} · ${w0.getDate()} ${MOISC[w0.getMonth()]}–${w6.getDate()} ${MOISC[w6.getMonth()]}</div>${cur?'<div class="chip">Cette semaine</div>':''}</div>
+      <div style="font-size:12px;color:${tc};font-weight:700;text-transform:uppercase;letter-spacing:1px">${esc(PW.tag)}</div>${rows}</div>`;
+  }).join('');
+  return `<div style="padding-top:8px"><div class="mut" style="font-size:14px;font-weight:500">Du 7 déc. à Sierre-Zinal</div><div class="h1">Mon programme running</div></div>
+    <div class="mut" style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px"><span style="color:${BLUE};font-weight:700">■ Course</span><span style="color:#3C6E91;font-weight:700">■ Optionnel</span><span style="color:${ORANGE};font-weight:700">■ Test / course</span><span style="color:${LIME};font-weight:700">■ Muscu</span></div>
+    ${weeks}`;
 }
 
 /* ---- routeur ---- */
-const VIEWS={aujourdhui:vAujourdhui,seance:vSeance,recap:vRecap,programme:vProgramme,progres:vProgres,corps:vCorps};
+const VIEWS={running:vRunning,aujourdhui:vAujourdhui,seance:vSeance,recap:vRecap,programme:vProgramme,progres:vProgres,corps:vCorps};
 const app=document.getElementById('app'),tabs=document.getElementById('tabs');
 const route=()=>{const h=location.hash.replace('#','');return VIEWS[h]?h:'aujourdhui'};
 let lastRoute='';
@@ -541,7 +555,7 @@ function render(){
   const withNav=!['seance','recap'].includes(r);
   tabs.hidden=!withNav;app.classList.toggle('nonav',!withNav);
   tabs.innerHTML=TABS.map(([k,l])=>`<a href="#${k}" class="${k===r?'on':''}"${k===r?' aria-current="page"':''}>${ICON[k]}${l}</a>`).join('');
-  if(r!==lastRoute){window.scrollTo(0,0);lastRoute=r}
+  if(r!==lastRoute){window.scrollTo(0,0);if(r==='running'){const c=document.getElementById('curwk');if(c)c.scrollIntoView({block:'start'})}lastRoute=r}
 }
 function go(r){if(location.hash==='#'+r)render();else location.hash=r}
 document.addEventListener('click',ev=>{
