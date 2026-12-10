@@ -388,6 +388,14 @@ function vAujourdhui(){
     </div>`;
 }
 
+function todayAction(day){
+  const t=todayISO(),s=sess();
+  if(day.kind==='muscu'){const done=doneOn(t,'muscu'),started=s&&s.logs.some(L=>L.length);
+    return `<button type="button" class="big" data-a="start"${done?` style="background:${LIME}"`:''}>${done?CHECK+'Séance terminée · voir':'<svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 2l14 8-14 8z" fill="#0B0D10"/></svg>'+(started?'Reprendre · exercice '+(s.cur+1)+'/'+s.logs.length:'Démarrer la séance')}</button>`}
+  if(day.kind==='repos')return '';
+  if(viaCoros(t))return `<div class="big" style="pointer-events:none;background:${LIME}">${CHECK}Done · COROS</div>`;
+  const on=doneOn(t,'course');return `<button type="button" class="big" data-a="toggleDone" style="background:${on?LIME:BLUE}">${on?CHECK:''}Done</button>`;
+}
 function vSeance(){
   const s=sess();
   if(!s)return `<div class="row"><a class="round" href="#aujourdhui" aria-label="Retour">${'<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2L2 8l6 6" stroke="#F3F5F7" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</a></div>
@@ -479,7 +487,7 @@ function vProgramme(){
     <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">${days}</div>
     <div class="card" style="border-radius:22px;gap:12px">
       <div class="row"><div class="lbl" style="color:${colOf(day)}">${kindOf(day)}</div><div class="mut" style="font-size:13px">${cap(JOURS[dd.getDay()])} ${dd.getDate()} ${MOISC[dd.getMonth()]}</div></div>
-      <div><div style="font-size:24px;font-weight:800">${esc(titleOf(day))}</div><div class="mut" style="font-size:14px">${esc(subOf(day))}</div></div>${exos}
+      <div><div style="font-size:24px;font-weight:800">${esc(titleOf(day))}</div><div class="mut" style="font-size:14px">${esc(subOf(day))}</div></div>${w*7+sel===TK?todayAction(day):''}${exos}
     </div>
     <div class="mut" style="font-size:13px">Progression auto : quand toutes les séries atteignent le haut de la fourchette, l'app propose +2,5 kg (+1 kg pour l'isolation bras et épaules).</div>`;
 }
