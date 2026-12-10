@@ -517,7 +517,7 @@ function vCorps(){
 function runWeekSummary(){
   const w=Math.floor(todayK()/7),PW=PLAN[w];if(!PW)return '';
   let n=0,f=0;PW.days.forEach((d,i)=>{if(d.kind==='course'||d.kind==='test'){n++;if(doneK(w*7+i))f++}});
-  return 'Semaine '+(w+1)+' · '+f+'/'+n+' course'+(n>1?'s':'')+' faite'+(f>1?'s':'');
+  return 'Semaine '+(w+1)+' · '+f+'/'+n+' course'+(n>1?'s':'')+' faite'+(n>1?'s':'');
 }
 function vRunning(){
   const TK=todayK(),cw=Math.floor(TK/7);
