@@ -70,6 +70,15 @@ const COROS = {
 };
 /* Courses repérées comme faites dans COROS (dates AAAA-MM-JJ), rempli par Claude */
 const COROS_DONE = [];
+/* Records (Strava, meilleurs efforts) et prédictions COROS : prédictions mises à jour chaque dimanche */
+const PRED_DATE = 'COROS · 10 déc.';
+const FIT = { vo2: '61', seuil: '4:21/km' };
+const RACES = [
+  { n: '5 km', pr: '20:23', prNote: 'meilleur effort Strava', pred: '20:48', goal: '19:59' },
+  { n: '10 km', pr: '41:47', prNote: 'meilleur effort Strava', pred: '43:06', goal: '40:59' },
+  { n: 'Semi-marathon', pr: '1:34:40', prNote: 'Lausanne, oct. 2026', pred: '1:36:15', goal: '' },
+  { n: 'Marathon', pr: '3:46:07', prNote: 'Valence 2026 (officiel 3:48:08)', pred: '3:23:30', goal: '3:24:59' }
+];
 /* ==== fin COROS ==== */
 
 const LIME='#C8F031',BLUE='#5AB8FF',ORANGE='#FF9A3C',MUTED='#A1A9B4';
@@ -296,6 +305,7 @@ const A={
     const s=S.sess,e=exOf(s.prog,s.cur),o=decisionOpts(s,e)[i],L=s.logs[s.cur];
     s.dec[s.cur]={tag:o.tag,up:o.up};
     if(e.w!=='pdc'){const used=L.length?L[0].w:s.cw;S.wOver[s.prog+':'+s.cur]=Math.max(0,(used||0)+(o.delta||0))}
+    if(L.length){const v=e.w==='pdc'?Math.max(...L.map(l=>l.r)):Math.max(...L.map(l=>l.w||0));S.plog=S.plog||{};const G=S.plog[e.n]=S.plog[e.n]||[];if(G.length&&G[G.length-1].d===s.date)G[G.length-1].v=v;else G.push({d:s.date,v:v})}
     S.last[e.n]=L.map(l=>l.r+(e.time?' s':'')).join(', ').replace(/^/,e.w==='pdc'?(e.time?'':'PDC × '):short(wLabel(e,L[0].w))+' × ');
     nextEx(s);
   },
@@ -304,7 +314,8 @@ const A={
   restart(){startSess()},
   day(i){if(S.selWeek===null)S.selWeek=Math.floor(todayK()/7);S.selDay=+i},
   wk(v){const cur=S.selWeek===null?Math.floor(todayK()/7):S.selWeek;const k=Math.max(0,Math.min(PLAN.length-1,cur+(+v)));S.selWeek=k;S.selDay=k===Math.floor(todayK()/7)?todayK()%7:0},
-  pick(i){S.pSel=+i},
+  pMode(v){S.pMode=v},
+  pEx(v){S.pEx=v},
   wtMinus(){S.wtDraft=Math.round((S.wtDraft-.1)*10)/10},
   wtPlus(){S.wtDraft=Math.round((S.wtDraft+.1)*10)/10},
   wtSave(){S.weights=S.weights.concat([S.wtDraft]).slice(-8);flash='Pesée enregistrée'}
@@ -350,7 +361,7 @@ function vAujourdhui(){
     main=`<div class="card" style="border-radius:24px;padding:18px;gap:12px">
       <div class="lbl" style="color:${c}">Aujourd'hui · ${k.toLowerCase()}</div>
       <div><div style="font-size:26px;font-weight:800;letter-spacing:-.5px">${esc(t)}</div><div class="mut" style="font-size:14px">${esc(sub)}</div></div>
-      ${day.kind==='repos'?'':(viaCoros(todayISO())?`<div class="big" style="pointer-events:none">${CHECK}Faite · vue dans COROS</div>`:`<button type="button" class="${doneOn(todayISO(),'course')?'big':'sec'}" data-a="toggleDone" style="${doneOn(todayISO(),'course')?'':'height:60px;border-color:'+c+';color:'+c}">${doneOn(todayISO(),'course')?CHECK+'Séance faite':'Cocher comme faite'}</button>`)}
+      ${day.kind==='repos'?'':(viaCoros(todayISO())?`<div class="big" style="pointer-events:none;background:${LIME}">${CHECK}Done · COROS</div>`:`<button type="button" class="big" data-a="toggleDone" style="background:${doneOn(todayISO(),'course')?LIME:BLUE}">${doneOn(todayISO(),'course')?CHECK+'Done':'Done'}</button>`)}
       <a class="sec" href="#programme">Voir la semaine</a>
       ${day.kind==='repos'||doneOn(todayISO(),'course')?`<button type="button" class="sec" data-a="start" style="border-color:#34401F;color:${LIME}">Séance muscu quand même · ${P.title}</button>`:''}
     </div>`;
@@ -479,22 +490,62 @@ function vProgramme(){
     </div>
     <div class="mut" style="font-size:13px">Progression auto : quand toutes les séries atteignent le haut de la fourchette, l'app propose +2,5 kg (+1 kg pour l'isolation bras et épaules).</div>`;
 }
-function vProgres(){
-  const H=HIST[S.pSel]||HIST[0],mn=Math.min(...H.pts),mx=Math.max(...H.pts),lo=mn-(mx-mn)*.15-.5,hi=mx+(mx-mn)*.15+.5;
-  const pts=H.pts.map((v,i)=>(i*330/7).toFixed(1)+','+(150-(v-lo)/(hi-lo)*150).toFixed(1)).join(' ');
-  let log='';for(let j=7;j>=4;j--){const up=H.pts[j]>H.pts[j-1];log+=`<div class="row" style="font-size:13px"><span class="mut">${WEEKS[j]}</span><span>${fmt(H.pts[j])} ${H.u}</span><span style="font-weight:700;color:${up?LIME:MUTED}">${up?'↑ +'+fmt(H.pts[j]-H.pts[j-1]):'='}</span></div>`}
-  const list=HIST.map((h,i)=>{const g=h.pts[7]-h.pts[0];return `<button type="button" data-a="pick" data-v="${i}" style="min-height:58px;border-radius:16px;border:1px solid ${i===S.pSel?LIME:'#262B33'};background:var(--card);color:var(--ink);padding:0 14px;display:flex;align-items:center;gap:12px;text-align:left"><span style="flex:1;font-size:15px;font-weight:600">${h.n}</span><span class="mut" style="font-size:14px;white-space:nowrap">${fmt(h.pts[7])} kg</span><span style="font-size:13px;font-weight:700;color:${LIME};width:52px;text-align:right">${g>0?'+'+fmt(g):'='}</span></button>`}).join('');
-  return `<div style="padding-top:8px"><div class="mut" style="font-size:14px;font-weight:500">8 dernières semaines</div><div class="h1">Progrès</div></div>
-    <div class="card" style="border-radius:22px">
-      <div class="row" style="align-items:flex-start"><div><div style="font-size:20px;font-weight:800">${H.n}</div><div class="mut" style="font-size:13px">${H.u} · ${H.s} × ${H.lo===H.hi?H.hi:H.lo+'–'+H.hi}</div></div>
-        <div style="text-align:right"><div class="num" style="font-size:30px;line-height:1">${fmt(H.pts[7])} kg</div><div style="font-size:13px;font-weight:700;color:${LIME};white-space:nowrap">${H.pts[7]>H.pts[0]?'+'+fmt(H.pts[7]-H.pts[0])+' kg en 8 sem.':'stable'}</div></div></div>
-      <div class="fig" style="height:150px"><svg height="150" viewBox="0 0 330 150" preserveAspectRatio="none" aria-hidden="true"><g stroke="#262B33" vector-effect="non-scaling-stroke"><line x1="0" y1="30" x2="330" y2="30"/><line x1="0" y1="75" x2="330" y2="75"/><line x1="0" y1="120" x2="330" y2="120"/></g><polyline points="${pts}" fill="none" stroke="${LIME}" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>
-        <div class="mut" style="position:absolute;left:0;top:4px;font-size:11px;background:var(--card);padding-right:4px">${fmt(mx)}</div><div class="mut" style="position:absolute;left:0;bottom:4px;font-size:11px;background:var(--card);padding-right:4px">${fmt(mn)}</div></div>
-      <div class="row mut" style="font-size:11px"><span>S41</span><span>S43</span><span>S45</span><span>S48</span></div>
-      <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px">${log}</div>
-    </div>
-    <div class="lbl">Tous les exercices</div><div style="display:flex;flex-direction:column;gap:8px">${list}</div>`;
+function exList(){
+  const seen={},out=[];
+  [['A','Full Body A'],['B','Full Body B'],['U','Upper']].forEach(([p,g])=>PROG[p].ex.forEach(e=>{if(!seen[e.n]){seen[e.n]=1;out.push({n:e.n,g:g,e:e})}}));
+  return out;
 }
+function seriesOf(n){
+  const h=HIST.find(x=>x.n===n),L=(S.plog&&S.plog[n])||[];
+  const pts=(h?h.pts.map((v,i)=>({v,l:WEEKS[i]})):[]).concat(L.map(x=>({v:x.v,l:x.d.slice(8,10)+'.'+x.d.slice(5,7)})));
+  return {pts,u:h?h.u:null};
+}
+function unitOf(e){return e.w==='pdc'?(e.time?'s':'reps'):(e.lest?'kg lest':(e.db?'kg/haltère':'kg'))}
+function fmtV(v,u){return fmt(v)+' '+u}
+function vProgres(){
+  const mode=S.pMode||'muscu';
+  const seg=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);border-radius:16px;padding:4px">${[['muscu','Muscu'],['course','Course']].map(([k,l])=>`<button type="button" data-a="pMode" data-v="${k}" style="height:44px;border-radius:12px;border:none;background:${mode===k?(k==='course'?BLUE:LIME):'transparent'};color:${mode===k?'#0B0D10':'var(--ink)'};font-size:15px;font-weight:800">${l}</button>`).join('')}</div>`;
+  if(mode==='course')return vCourseProg(seg);
+  const X=exList(),sel=X.find(x=>x.n===S.pEx)||X[0],e=sel.e,sr=seriesOf(sel.n),u=sr.u||unitOf(e),P=sr.pts;
+  let chart;
+  if(P.length<2){chart=`<div class="mut" style="font-size:14px;padding:18px 0;text-align:center">${P.length?'Un seul point pour l’instant : '+fmtV(P[0].v,u)+'. ':'Pas encore de données. '}La courbe se remplit à chaque séance guidée.</div>`}
+  else{
+    const vs=P.map(p=>p.v),mn=Math.min(...vs),mx=Math.max(...vs),lo=mn-(mx-mn)*.15-.5,hi=mx+(mx-mn)*.15+.5,N=P.length-1;
+    const pts=P.map((p,i)=>(i*330/N).toFixed(1)+','+(150-(p.v-lo)/(hi-lo)*150).toFixed(1)).join(' ');
+    chart=`<div class="fig" style="height:150px"><svg height="150" viewBox="0 0 330 150" preserveAspectRatio="none" aria-hidden="true"><g stroke="#262B33" vector-effect="non-scaling-stroke"><line x1="0" y1="30" x2="330" y2="30"/><line x1="0" y1="75" x2="330" y2="75"/><line x1="0" y1="120" x2="330" y2="120"/></g><polyline points="${pts}" fill="none" stroke="${LIME}" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <div class="mut" style="position:absolute;left:0;top:4px;font-size:11px;background:var(--card);padding-right:4px">${fmt(mx)}</div><div class="mut" style="position:absolute;left:0;bottom:4px;font-size:11px;background:var(--card);padding-right:4px">${fmt(mn)}</div></div>
+      <div class="row mut" style="font-size:11px"><span>${P[0].l}</span><span>${P[N].l}</span></div>`;
+  }
+  const last=P.length?P[P.length-1].v:null,gain=P.length>1?last-P[0].v:0;
+  let groups='';
+  ['Full Body A','Full Body B','Upper'].forEach(g=>{
+    groups+=`<div class="lbl" style="margin-top:4px">${g}</div><div style="display:flex;flex-direction:column;gap:8px">`+X.filter(x=>x.g===g).map(x=>{const s2=seriesOf(x.n).pts,lv=s2.length?s2[s2.length-1].v:null,gg=s2.length>1?lv-s2[0].v:0,uu=seriesOf(x.n).u||unitOf(x.e);
+      return `<button type="button" data-a="pEx" data-v="${esc(x.n)}" style="min-height:54px;border-radius:16px;border:1px solid ${x.n===sel.n?LIME:'#262B33'};background:var(--card);color:var(--ink);padding:0 14px;display:flex;align-items:center;gap:12px;text-align:left"><span style="flex:1;font-size:15px;font-weight:600">${x.n}</span><span class="mut" style="font-size:14px;white-space:nowrap">${lv===null?'—':fmtV(lv,uu)}</span><span style="font-size:13px;font-weight:700;color:${gg>0?LIME:MUTED};width:44px;text-align:right">${lv===null?'':(gg>0?'+'+fmt(gg):'=')}</span></button>`}).join('')+`</div>`;
+  });
+  return `<div style="padding-top:8px"><div class="mut" style="font-size:14px;font-weight:500">Muscu et course</div><div class="h1">Progrès</div></div>${seg}
+    <div class="card" style="border-radius:22px">
+      <div class="row" style="align-items:flex-start"><div><div style="font-size:20px;font-weight:800">${sel.n}</div><div class="mut" style="font-size:13px">${sel.g} · ${repsLabel(e)}</div></div>
+        <div style="text-align:right"><div class="num" style="font-size:30px;line-height:1">${last===null?'—':fmtV(last,u)}</div><div style="font-size:13px;font-weight:700;color:${LIME};white-space:nowrap">${P.length>1?(gain>0?'+'+fmt(gain)+' depuis le début':'stable'):''}</div></div></div>
+      ${chart}
+    </div>${groups}`;
+}
+function vCourseProg(seg){
+  const cards=RACES.map(r=>{
+    const pr=toS(r.pr),pd=toS(r.pred),gl=toS(r.goal),d=pd-pr;
+    return `<div class="card" style="border-radius:20px;gap:10px">
+      <div class="row"><div style="font-size:18px;font-weight:800">${r.n}</div>${r.goal?`<div class="chip" style="color:${ORANGE};border-color:#5A3A1C">Objectif ${r.goal}</div>`:''}</div>
+      <div class="g2">
+        <div><div class="lbl">Record</div><div class="num" style="font-size:30px;line-height:1.1;color:${BLUE}">${r.pr}</div><div class="mut" style="font-size:12px">${esc(r.prNote||'')}</div></div>
+        <div><div class="lbl">Prédiction COROS</div><div class="num" style="font-size:30px;line-height:1.1">${r.pred}</div><div class="mut" style="font-size:12px;color:${d<0?LIME:MUTED}">${d<0?'Plus rapide que ton record de '+mmss(-d):(d>0?'Record plus rapide de '+mmss(d):'Égal au record')}</div></div>
+      </div>
+      ${r.goal?`<div class="mut" style="font-size:13px;border-top:1px solid var(--line);padding-top:8px">${pd<=gl?'Prédiction déjà sous l’objectif':'Encore '+mmss(pd-gl)+' à gagner sur la prédiction'}</div>`:''}
+    </div>`}).join('');
+  return `<div style="padding-top:8px"><div class="mut" style="font-size:14px;font-weight:500">Muscu et course</div><div class="h1">Progrès</div></div>${seg}
+    <div class="row"><div class="mut" style="font-size:13px">Records Strava · prédictions mises à jour chaque dimanche</div><div class="chip">${esc(PRED_DATE)}</div></div>
+    ${cards}
+    <div class="card" style="border-radius:18px;padding:12px 14px;gap:4px"><div class="row" style="font-size:14px"><span class="mut">VO2max</span><span class="num" style="font-size:22px">${esc(FIT.vo2)}</span></div><div class="row" style="font-size:14px"><span class="mut">Allure seuil</span><span class="num" style="font-size:22px">${esc(FIT.seuil)}</span></div></div>`;
+}
+function toS(t){if(!t)return 0;const p=String(t).split(':').map(Number);return p.reduce((a,b)=>a*60+b,0)}
 
 function vCorps(){
   const W=S.weights,ylo=67.5,yhi=73.5,wy=v=>(160-(Math.min(yhi,Math.max(ylo,v))-ylo)/(yhi-ylo)*160).toFixed(1);
