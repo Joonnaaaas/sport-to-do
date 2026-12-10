@@ -74,10 +74,11 @@ const COROS_DONE = [];
 const PRED_DATE = 'COROS · 10 déc.';
 const FIT = { vo2: '61', seuil: '4:21/km' };
 const RACES = [
-  { n: '5 km', pr: '20:23', prNote: 'pendant le 10 km de Payerne, 23.02.2025', pred: '20:48', goal: '19:59' },
-  { n: '10 km', pr: '41:47', prNote: '10 km de Payerne, 23.02.2025', pred: '43:06', goal: '40:59' },
+  { n: '5 km', pr: '20:23', prNote: 'pendant le 10 km de Payerne, 23.02.2025', pred: '20:48', goal: '20:00', gLab: '< 20:00' },
+  { n: '10 km', pr: '42:32', prNote: 'officiel, 10 km de Payerne, 23.02.2025', pred: '43:06', goal: '41:00', gLab: '< 41:00 (bonus < 40:00)' },
   { n: 'Semi-marathon', pr: '1:34:40', prNote: 'Lausanne, oct. 2026', pred: '1:36:15', goal: '' },
-  { n: 'Marathon', pr: '3:46:07', prNote: 'Valence 2026 (officiel 3:48:08)', pred: '3:23:30', goal: '3:24:59' }
+  { n: 'Marathon', pr: '3:46:07', prNote: 'Valence 2026 (officiel 3:48:08)', pred: '3:23:30', goal: '3:25:00', gLab: '< 3 h 25' },
+  { n: 'Sierre-Zinal', pr: '4:31:11', prNote: 'officiel, 08.08.2026 (Touriste)', pred: '', goal: '4:10:00', gLab: '< 4 h 10' }
 ];
 /* ==== fin COROS ==== */
 
@@ -533,18 +534,19 @@ function vCourseProg(seg){
   const cards=RACES.map(r=>{
     const pr=toS(r.pr),pd=toS(r.pred),gl=toS(r.goal),d=pd-pr;
     return `<div class="card" style="border-radius:20px;gap:10px">
-      <div class="row"><div style="font-size:18px;font-weight:800">${r.n}</div>${r.goal?`<div class="chip" style="color:${ORANGE};border-color:#5A3A1C">Objectif ${r.goal}</div>`:''}</div>
+      <div class="row"><div style="font-size:18px;font-weight:800">${r.n}</div>${r.goal?`<div class="chip" style="color:${ORANGE};border-color:#5A3A1C">Objectif ${esc(r.gLab)}</div>`:''}</div>
       <div class="g2">
         <div><div class="lbl">Record</div><div class="num" style="font-size:30px;line-height:1.1;color:${BLUE}">${r.pr}</div><div class="mut" style="font-size:12px">${esc(r.prNote||'')}</div></div>
-        <div><div class="lbl">Prédiction COROS</div><div class="num" style="font-size:30px;line-height:1.1">${r.pred}</div><div class="mut" style="font-size:12px;color:${d<0?LIME:MUTED}">${d<0?'Plus rapide que ton record de '+mmss(-d):(d>0?'Record plus rapide de '+mmss(d):'Égal au record')}</div></div>
+        <div><div class="lbl">Prédiction COROS</div><div class="num" style="font-size:30px;line-height:1.1">${r.pred||'—'}</div><div class="mut" style="font-size:12px;color:${r.pred&&d<0?LIME:MUTED}">${!r.pred?'Pas de prédiction trail':(d<0?'Plus rapide que ton record de '+dur(-d):(d>0?'Record plus rapide de '+dur(d):'Égal au record'))}</div></div>
       </div>
-      ${r.goal?`<div class="mut" style="font-size:13px;border-top:1px solid var(--line);padding-top:8px">${pd<=gl?'Prédiction déjà sous l’objectif':'Encore '+mmss(pd-gl)+' à gagner sur la prédiction'}</div>`:''}
+      ${r.goal?`<div class="mut" style="font-size:13px;border-top:1px solid var(--line);padding-top:8px">${!r.pred?'Encore '+dur(pr-gl)+' à gagner sur ton chrono 2026':(pd<=gl?'Prédiction déjà sous l’objectif':'Encore '+dur(pd-gl)+' à gagner sur la prédiction')}</div>`:''}
     </div>`}).join('');
   return `<div style="padding-top:8px"><div class="mut" style="font-size:14px;font-weight:500">Muscu et course</div><div class="h1">Progrès</div></div>${seg}
-    <div class="row"><div class="mut" style="font-size:13px">Records Strava · prédictions mises à jour chaque dimanche</div><div class="chip">${esc(PRED_DATE)}</div></div>
+    <div class="row"><div class="mut" style="font-size:13px">Records officiels ou Strava · prédictions chaque dimanche</div><div class="chip">${esc(PRED_DATE)}</div></div>
     ${cards}
     <div class="card" style="border-radius:18px;padding:12px 14px;gap:4px"><div class="row" style="font-size:14px"><span class="mut">VO2max</span><span class="num" style="font-size:22px">${esc(FIT.vo2)}</span></div><div class="row" style="font-size:14px"><span class="mut">Allure seuil</span><span class="num" style="font-size:22px">${esc(FIT.seuil)}</span></div></div>`;
 }
+function dur(t){t=Math.round(t);return t>=3600?Math.floor(t/3600)+':'+mmss(t%3600).padStart(5,'0'):mmss(t)}
 function toS(t){if(!t)return 0;const p=String(t).split(':').map(Number);return p.reduce((a,b)=>a*60+b,0)}
 
 function vCorps(){
