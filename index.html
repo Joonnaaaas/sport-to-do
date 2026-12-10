@@ -439,7 +439,7 @@ function vSeance(){
   let body='';
   if(s.phase==='set'){
     let dots='';for(let k=0;k<e.s;k++)dots+=`<div style="width:26px;height:8px;border-radius:4px;background:${k<s.set?LIME:(k===s.set?'#F3F5F7':'#2E343D')}"></div>`;
-    const wUnit=e.lest?'kg de lest':(e.db?'kg par haltère':(e.bar?'kg au total · '+fmt((s.cw-20)/2)+' kg/côté':(e.w===null?'kg · à définir':'kg')));
+    const wUnit=e.lest?'kg de lest':(e.db?'kg':(e.bar?'kg au total · '+fmt((s.cw-20)/2)+' kg/côté':(e.w===null?'kg · à définir':'kg')));
     body=`<div><div class="lbl" style="color:${LIME}">Exercice ${s.cur+1}</div><div style="font-size:30px;font-weight:800;letter-spacing:-.6px;line-height:1.15">${e.n}</div><div class="mut" style="font-size:15px;margin-top:4px">Objectif ${repsLabel(e)} · ${wLabel(e,e.w)}</div></div>
       <div style="display:flex;align-items:center;gap:10px"><div style="font-size:15px;font-weight:700">Série ${Math.min(s.set+1,e.s)}/${e.s}</div><div style="display:flex;gap:6px">${dots}</div></div>
       ${isPdc?'':`<div class="counter"><button type="button" class="step" data-a="wMinus" aria-label="Moins de poids">−</button><div style="text-align:center"><div class="num" style="font-size:52px;line-height:1">${e.w===null&&s.cw===0?'—':fmt(s.cw)}</div><div class="mut" style="font-size:13px">${wUnit}</div></div><button type="button" class="step" data-a="wPlus" aria-label="Plus de poids">+</button></div>`}
