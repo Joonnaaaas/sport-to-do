@@ -78,7 +78,7 @@ const RACES = [
   { n: '10 km', pr: '42:32', prNote: 'officiel, 10 km de Payerne, 23.02.2025', pred: '43:06', goal: '41:00', gLab: '< 41:00 (bonus < 40:00)' },
   { n: 'Semi-marathon', pr: '1:34:40', prNote: 'Lausanne, oct. 2026', pred: '1:36:15', goal: '' },
   { n: 'Marathon', pr: '3:46:07', prNote: 'Valence 2026 (officiel 3:48:08)', pred: '3:23:30', goal: '3:25:00', gLab: '< 3 h 25' },
-  { n: 'Sierre-Zinal', pr: '4:31:11', prNote: 'officiel, 08.08.2026 (Touriste)', pred: '', goal: '4:10:00', gLab: '< 4 h 10' }
+  { n: 'Sierre-Zinal', pr: '4:31:11', prNote: 'officiel, 08.08.2026 (Touriste)', pred: '', goal: '4:15:00', gLab: '< 4 h 15' }
 ];
 /* ==== fin COROS ==== */
 
@@ -216,7 +216,7 @@ PLAN = PLAN.concat([
     { kind: 'repos', title: 'Repos', sub: 'Mobilité 20 min' },
     { kind: 'course', title: 'Rappel', sub: '20 min facile + 4 × 1 min à effort tempo' },
     { kind: 'repos', title: 'Repos + glucides', sub: 'Prépare ton sac, check du matériel' },
-    { kind: 'test', title: 'Sierre-Zinal', sub: '31 km · 2200 m D+ · objectif < 4 h 10 · monte en marchant dans le raide' },
+    { kind: 'test', title: 'Sierre-Zinal', sub: '31 km · 2200 m D+ · objectif < 4 h 15 · monte en marchant dans le raide' },
     { kind: 'repos', title: 'Récupération', sub: 'Marche, mange, profite' }
   ]}
 ]);
@@ -365,7 +365,7 @@ function vAujourdhui(){
     </div>
     <div class="g2">
       <div class="card" style="border-radius:18px;padding:14px;gap:0"><div class="lbl">${gD?esc(gD.title):'Objectif'}</div><div class="num" style="font-size:34px;line-height:1.1;color:${LIME}">${gD?(gK===TK?'Jour J':'J-'+(gK-TK)):'—'}</div><div class="mut" style="font-size:12px">${gD?esc(gD.sub.split(' · ')[0])+' · '+gDt.getDate()+' '+MOISC[gDt.getMonth()]:''}</div></div>
-      <div class="card" style="border-radius:18px;padding:14px;gap:0"><div class="lbl">Sierre-Zinal</div><div class="num" style="font-size:34px;line-height:1.1">&lt; 4 h 10</div><div class="mut" style="font-size:12px">2027 · poids max 72–73 kg</div></div>
+      <div class="card" style="border-radius:18px;padding:14px;gap:0"><div class="lbl">Sierre-Zinal</div><div class="num" style="font-size:34px;line-height:1.1">&lt; 4 h 15</div><div class="mut" style="font-size:12px">2027 · poids max 72–73 kg</div></div>
     </div>
     ${main}
     <div class="mut" style="font-size:13px;padding:0 4px">Demain · ${esc(titleOf(tm))}${tm&&tm.kind!=='repos'?' ('+kindOf(tm).toLowerCase()+')':''}</div>
