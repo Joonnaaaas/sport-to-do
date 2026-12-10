@@ -96,7 +96,7 @@ var PROG = {
     { n: 'Relevés de jambes suspendu', s: 3, lo: 10, hi: 12, w: 'pdc', rest: 60 }
   ]},
   U: { title: 'Upper', sub: 'Haut du corps · 7 exercices', ex: [
-    { n: 'Développé couché haltères', s: 4, lo: 6, hi: 8, w: 17.5, db: true, step: 2.5, rest: 90 },
+    { n: 'Développé couché haltères', s: 4, lo: 6, hi: 8, w: 22.5, db: true, step: 2.5, rest: 90 },
     { n: 'Tirage vertical', s: 3, lo: 8, hi: 10, w: 40, step: 2.5, rest: 90 },
     { n: 'Développé militaire', s: 3, lo: 8, hi: 10, w: null, db: true, step: 1, rest: 90 },
     { n: 'Dips lestés', s: 3, lo: 8, hi: 10, w: 5, lest: true, step: 2.5, rest: 90 },
@@ -257,6 +257,7 @@ if(JSON.stringify(S.weights).startsWith('[68.4,68.6,68.5,68.8,68.7,69'))S.weight
 const doneOn=(t,kind)=>{const o=S.done[t]||{};return kind==='muscu'?!!o.muscu:(!!o.course||COROS_DONE.indexOf(t)>=0)};
 const viaCoros=t=>COROS_DONE.indexOf(t)>=0;
 if(!S.slot)S.slot={};
+if(S.wOver['U:0']!==undefined&&S.wOver['U:0']<22.5)delete S.wOver['U:0'];
 const isRun=d=>!!d&&(d.kind==='course'||d.kind==='test');
 let _cor=null,_corKey='';
 function corosSlots(){
