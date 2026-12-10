@@ -256,7 +256,30 @@ if(!S.done)S.done={};
 if(JSON.stringify(S.weights).startsWith('[68.4,68.6,68.5,68.8,68.7,69'))S.weights=S.weights.slice(8).length?S.weights.slice(8):[69.0];
 const doneOn=(t,kind)=>{const o=S.done[t]||{};return kind==='muscu'?!!o.muscu:(!!o.course||COROS_DONE.indexOf(t)>=0)};
 const viaCoros=t=>COROS_DONE.indexOf(t)>=0;
-const doneK=k=>{const d=planDay(k);return !!d&&doneOn(iso(kDate(k)),d.kind)};
+if(!S.slot)S.slot={};
+const isRun=d=>!!d&&(d.kind==='course'||d.kind==='test');
+let _cor=null,_corKey='';
+function corosSlots(){
+  const key=JSON.stringify(S.slot)+COROS_DONE.join();if(key===_corKey&&_cor)return _cor;
+  const set={};
+  COROS_DONE.slice().sort().forEach(t=>{
+    const p=t.split('-').map(Number),kd=Math.round((new Date(p[0],p[1]-1,p[2])-START)/864e5);if(kd<0||kd>=PLAN.length*7)return;
+    const free=k=>isRun(planDay(k))&&!S.slot[k]&&!set[k];
+    if(free(kd)){set[kd]=1;return}
+    const w0=Math.floor(kd/7)*7;
+    for(let k=w0;k<w0+7;k++)if(free(k)&&!planDay(k).optional){set[k]=1;return}
+    for(let k=w0;k<w0+7;k++)if(free(k)){set[k]=1;return}
+  });
+  _cor=set;_corKey=key;return set;
+}
+function stateK(k){
+  const d=planDay(k);if(!d)return '';
+  if(S.slot[k])return S.slot[k];
+  if(d.kind==='muscu'){const o=S.done[iso(kDate(k))];if(o&&o.muscu===d.prog)return 'done'}
+  else if(isRun(d)){const o=S.done[iso(kDate(k))];if(o&&o.course)return 'done';if(corosSlots()[k])return 'coros'}
+  return '';
+}
+const doneK=k=>{const st=stateK(k);return st==='done'||st==='coros'};
 
 const now=()=>new Date();
 const todayISO=()=>iso(now());
@@ -268,19 +291,23 @@ const subOf=d=>d.kind==='muscu'?(d.light||PROG[d.prog].sub):(d.thursday?d.q:d.su
 const kindOf=d=>d.kind==='muscu'?'Muscu':(d.kind==='test'?'Objectif':(d.kind==='repos'?'Repos':(d.thursday?'Course · qualité 5 km':(d.optional?'Course · optionnel':'Course'))));
 const colOf=d=>d.kind==='muscu'?LIME:(d.kind==='course'?BLUE:(d.kind==='test'?ORANGE:MUTED));
 function exOf(p,i){const e=Object.assign({},PROG[p].ex[i]);const o=S.wOver[p+':'+i];if(o!==undefined&&e.w!=='pdc')e.w=o;return e}
-function todayProg(){for(let k=todayK();k<PLAN.length*7;k++){const x=planDay(k);if(x&&x.kind==='muscu')return x.prog}return 'A'}
+function nextMuscuK(){for(let k=todayK();k<PLAN.length*7;k++){const x=planDay(k);if(x&&x.kind==='muscu'&&!stateK(k))return k}for(let k=todayK();k<PLAN.length*7;k++){const x=planDay(k);if(x&&x.kind==='muscu')return k}return -1}
+function todayProg(){const k=nextMuscuK();return k>=0?planDay(k).prog:'A'}
 function sess(){return S.sess&&S.sess.date===todayISO()?S.sess:null}
-function startSess(){
-  const p=todayProg(),e=exOf(p,0);
-  S.sess={date:todayISO(),prog:p,cur:0,set:0,phase:'set',cw:typeof e.w==='number'?e.w:0,cr:e.hi,restEnd:0,restTotal:0,logs:PROG[p].ex.map(()=>[]),dec:{},start:Date.now(),end:0};
+function startSess(k){
+  if(k===undefined||k===null||isNaN(k))k=nextMuscuK();
+  const p=k>=0&&planDay(k)&&planDay(k).kind==='muscu'?planDay(k).prog:todayProg(),e=exOf(p,0);
+  S.sess={date:todayISO(),k:k,prog:p,cur:0,set:0,phase:'set',cw:typeof e.w==='number'?e.w:0,cr:e.hi,restEnd:0,restTotal:0,logs:PROG[p].ex.map(()=>[]),dec:{},start:Date.now(),end:0};
   save();
 }
-function nextEx(s){if(s.cur+1<s.logs.length)setTo(s.cur+1);else{s.phase='done';s.end=Date.now();(S.done[s.date]=S.done[s.date]||{}).muscu=s.prog}}
+function nextEx(s){if(s.cur+1<s.logs.length)setTo(s.cur+1);else{s.phase='done';s.end=Date.now();if(s.k>=0)S.slot[s.k]='done';else (S.done[s.date]=S.done[s.date]||{}).muscu=s.prog}}
 function setTo(i){const s=S.sess,e=exOf(s.prog,i);s.cur=i;s.set=0;s.phase='set';s.cw=typeof e.w==='number'?e.w:0;s.cr=e.hi}
 
 /* ---- actions ---- */
 const A={
-  start(){if(!sess())startSess();go('seance')},
+  start(v){const s=sess();if(v===undefined||v===''){if(!s)startSess()}else{const k=+v;if(!(s&&s.k===k))startSess(k)}go('seance')},
+  mark(v){const k=+v;if(S.slot[k]==='done')delete S.slot[k];else S.slot[k]='done'},
+  skip(v){const k=+v;if(S.slot[k]==='skip')delete S.slot[k];else S.slot[k]='skip'},
   wMinus(){const s=S.sess,e=exOf(s.prog,s.cur);s.cw=Math.max(0,s.cw-(e.step||2.5))},
   wPlus(){const s=S.sess,e=exOf(s.prog,s.cur);s.cw+=e.step||2.5},
   rMinus(){const s=S.sess,e=exOf(s.prog,s.cur);s.cr=Math.max(0,s.cr-(e.time?5:1))},
@@ -303,8 +330,8 @@ const A={
     nextEx(s);
   },
   skipEx(){const s=S.sess;s.logs[s.cur]=[];s.dec[s.cur]={tag:'skip',up:false};nextEx(s)},
-  toggleDone(){const t=todayISO(),o=S.done[t]||{};if(o.course)delete o.course;else o.course=1;S.done[t]=o},
-  restart(){startSess()},
+  
+  restart(){startSess(S.sess?S.sess.k:undefined)},
   day(i){if(S.selWeek===null)S.selWeek=Math.floor(todayK()/7);S.selDay=+i},
   wk(v){const cur=S.selWeek===null?Math.floor(todayK()/7):S.selWeek;const k=Math.max(0,Math.min(PLAN.length-1,cur+(+v)));S.selWeek=k;S.selDay=k===Math.floor(todayK()/7)?todayK()%7:0},
   pMode(v){S.pMode=v},
@@ -337,28 +364,30 @@ const CHECK='<svg width="22" height="16" viewBox="0 0 16 12" aria-hidden="true">
 
 
 function vAujourdhui(){
-  const d=now(),TK=todayK(),day=planDay(TK),s=sess(),p=todayProg(),P=PROG[p];
+  const d=now(),TK=todayK(),day=planDay(TK),s=sess(),p=day.kind==='muscu'?day.prog:todayProg(),P=PROG[p];
   let gK=-1;for(let g=TK;g<PLAN.length*7;g++){if(planDay(g).kind==='test'){gK=g;break}}const gD=gK>=0?planDay(gK):null,gDt=gK>=0?kDate(gK):null;const tm=planDay(TK+1);
   let main;
   if(day.kind==='muscu'){
-    const done=(s&&s.phase==='done')||doneOn(todayISO(),'muscu'),started=s&&s.logs.some(L=>L.length);
+    const done=stateK(TK)==='done';
     const ex=P.ex.slice(0,3).map((x,i)=>{const e=exOf(p,i);return `<div class="row"><span>${e.n}</span><span class="mut" style="text-align:right">${repsLabel(e)} · ${short(wLabel(e,e.w)).replace('Poids du corps','PDC')}</span></div>`}).join('');
     main=`<div style="background:linear-gradient(160deg,#1E2A12 0%,#14171C 75%);border:1px solid #34401F;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px">
       <div class="row"><div class="lbl" style="color:${LIME}">Séance du jour · muscu</div><div style="font-size:13px;${done?'color:'+LIME+';font-weight:700':''}" class="${done?'':'mut'}">${done?'✓ Faite':'≈ 60 min'}</div></div>
       <div><div style="font-size:26px;font-weight:800;letter-spacing:-.5px">${P.title}</div><div class="mut" style="font-size:14px">${esc(subOf(day))}</div></div>
       <div style="display:flex;flex-direction:column;gap:6px;font-size:14px">${ex}<div class="mut" style="font-size:13px">+ ${P.ex.length-3} autres exercices</div></div>
-      <button type="button" class="big" data-a="start"><svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 2l14 8-14 8z" fill="#0B0D10"/></svg>${done?'Séance terminée · voir':(started?'Reprendre · exercice '+(s.cur+1)+'/'+s.logs.length:'Démarrer la séance')}</button>
+      ${slotActions(TK)}
     </div>`;
   }else{
     let t=titleOf(day),sub=subOf(day),k=kindOf(day),c=colOf(day);
     main=`<div class="card" style="border-radius:24px;padding:18px;gap:12px">
       <div class="lbl" style="color:${c}">Aujourd'hui · ${k.toLowerCase()}</div>
       <div><div style="font-size:26px;font-weight:800;letter-spacing:-.5px">${esc(t)}</div><div class="mut" style="font-size:14px">${esc(sub)}</div></div>
-      ${day.kind==='repos'?'':(viaCoros(todayISO())?`<div class="big" style="pointer-events:none;background:${LIME}">${CHECK}Done · COROS</div>`:`<button type="button" class="big" data-a="toggleDone" style="background:${doneOn(todayISO(),'course')?LIME:BLUE}">${doneOn(todayISO(),'course')?CHECK+'Done':'Done'}</button>`)}
+      ${slotActions(TK)}
       <a class="sec" href="#programme">Voir la semaine</a>
-      ${day.kind==='repos'||doneOn(todayISO(),'course')?`<button type="button" class="sec" data-a="start" style="border-color:#34401F;color:${LIME}">Séance muscu quand même · ${P.title}</button>`:''}
+      ${day.kind==='repos'||stateK(TK)?`<button type="button" class="sec" data-a="start" data-v="${nextMuscuK()}" style="border-color:#34401F;color:${LIME}">Séance muscu quand même · ${P.title}</button>`:''}
     </div>`;
   }
+  const w0=Math.floor(TK/7)*7,late=[];for(let k=w0;k<TK;k++){const x=planDay(k);if(x&&(x.kind==='muscu'||(isRun(x)&&!x.optional))&&!stateK(k))late.push(k)}
+  if(late.length)main+=`<div class="card" style="gap:10px;border-color:#5A3A1C"><div class="lbl" style="color:${ORANGE}">À rattraper cette semaine</div>${late.map(k=>{const x=planDay(k),dt=kDate(k);return `<div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px"><div><div style="font-size:16px;font-weight:700">${esc(titleOf(x))}</div><div class="mut" style="font-size:13px">Prévue ${JOURS[dt.getDay()]} ${dt.getDate()} ${MOISC[dt.getMonth()]}</div></div><div class="g2">${x.kind==='muscu'?`<button type="button" class="sec" data-a="start" data-v="${k}" style="color:${LIME};border-color:#34401F">Faire aujourd’hui</button>`:`<button type="button" class="sec" data-a="mark" data-v="${k}" style="color:${BLUE};border-color:#2B4A63">Done</button>`}<button type="button" class="sec" data-a="skip" data-v="${k}" style="color:${MUTED}">Sauter</button></div></div>`}).join('')}</div>`;
   return `<div class="row" style="align-items:flex-end;padding-top:8px">
       <div><div class="mut" style="font-size:14px;font-weight:500">${cap(JOURS[d.getDay()])} ${d.getDate()} ${MOIS[d.getMonth()]}</div><div class="h1">Salut Jonas</div></div>
       <div style="width:40px;height:40px;border-radius:20px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:${LIME}">JB</div>
@@ -388,13 +417,18 @@ function vAujourdhui(){
     </div>`;
 }
 
-function todayAction(day){
-  const t=todayISO(),s=sess();
-  if(day.kind==='muscu'){const done=doneOn(t,'muscu'),started=s&&s.logs.some(L=>L.length);
-    return `<button type="button" class="big" data-a="start"${done?` style="background:${LIME}"`:''}>${done?CHECK+'Séance terminée · voir':'<svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 2l14 8-14 8z" fill="#0B0D10"/></svg>'+(started?'Reprendre · exercice '+(s.cur+1)+'/'+s.logs.length:'Démarrer la séance')}</button>`}
-  if(day.kind==='repos')return '';
-  if(viaCoros(t))return `<div class="big" style="pointer-events:none;background:${LIME}">${CHECK}Done · COROS</div>`;
-  const on=doneOn(t,'course');return `<button type="button" class="big" data-a="toggleDone" style="background:${on?LIME:BLUE}">${on?CHECK:''}Done</button>`;
+function slotActions(k){
+  const d=planDay(k),st=stateK(k),tod=k===todayK(),cs=sess();
+  if(!d||d.kind==='repos')return '';
+  const skipBtn=`<button type="button" class="sec" data-a="skip" data-v="${k}" style="height:44px;color:${MUTED};font-size:14px">${st==='skip'?'Annuler : je ne la saute plus':'Sauter cette séance'}</button>`;
+  if(st==='skip')return `<div style="font-size:15px;font-weight:700;color:${MUTED}">✕ Séance sautée</div>`+skipBtn;
+  if(d.kind==='muscu'){
+    const mine=cs&&cs.k===k,started=mine&&cs.logs.some(L=>L.length);
+    if(st==='done')return `<button type="button" class="big" ${mine?`data-a="start" data-v="${k}"`:'disabled'} style="background:${LIME}">${CHECK}Séance faite${mine?' · voir':''}</button>`;
+    return `<button type="button" class="big" data-a="start" data-v="${k}"><svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 2l14 8-14 8z" fill="#0B0D10"/></svg>${started?'Reprendre · exercice '+(cs.cur+1)+'/'+cs.logs.length:(tod?'Démarrer la séance':'Faire cette séance aujourd’hui')}</button>`+skipBtn;
+  }
+  if(st==='coros')return `<div class="big" style="pointer-events:none;background:${LIME}">${CHECK}Done · COROS</div>`;
+  return `<button type="button" class="big" data-a="mark" data-v="${k}" style="background:${st==='done'?LIME:BLUE}">${st==='done'?CHECK:''}Done</button>`+(st==='done'?'':skipBtn);
 }
 function vSeance(){
   const s=sess();
@@ -474,7 +508,7 @@ function vProgramme(){
   const sel=S.selDay===null||S.selWeek===null?(w===Math.floor(TK/7)?TK%7:0):S.selDay,day=PW.days[sel],dd=dayDate(w,sel);
   const days=PW.days.map((d,i)=>{const x=dayDate(w,i),on=i===sel,tod=w*7+i===TK;
     const dot=d.kind==='muscu'?LIME:(d.kind==='course'?(d.optional?'#3C6E91':BLUE):(d.kind==='test'?ORANGE:'#4A525D'));
-    return `<button type="button" data-a="day" data-v="${i}" aria-label="${cap(JOURS[x.getDay()])} ${x.getDate()} ${MOIS[x.getMonth()]}" style="height:70px;border-radius:14px;border:1px solid ${on?'#F3F5F7':(tod?LIME:'#262B33')};background:${on?'#F3F5F7':'#14171C'};color:${on?'#0B0D10':'#F3F5F7'};padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><span style="font-size:12px;font-weight:700">${DAYS_S[i]}</span><span class="num" style="font-size:20px">${x.getDate()}</span>${doneK(w*7+i)&&d.kind!=='repos'?`<span style="font-size:11px;font-weight:800;line-height:6px;color:${on?'#0B0D10':LIME}">✓</span>`:`<span style="width:6px;height:6px;border-radius:3px;background:${dot}"></span>`}</button>`}).join('');
+    return `<button type="button" data-a="day" data-v="${i}" aria-label="${cap(JOURS[x.getDay()])} ${x.getDate()} ${MOIS[x.getMonth()]}" style="height:70px;border-radius:14px;border:1px solid ${on?'#F3F5F7':(tod?LIME:'#262B33')};background:${on?'#F3F5F7':'#14171C'};color:${on?'#0B0D10':'#F3F5F7'};padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><span style="font-size:12px;font-weight:700">${DAYS_S[i]}</span><span class="num" style="font-size:20px">${x.getDate()}</span>${stateK(w*7+i)==='skip'?`<span style="font-size:11px;font-weight:800;line-height:6px;color:${MUTED}">✕</span>`:doneK(w*7+i)&&d.kind!=='repos'?`<span style="font-size:11px;font-weight:800;line-height:6px;color:${on?'#0B0D10':LIME}">✓</span>`:`<span style="width:6px;height:6px;border-radius:3px;background:${dot}"></span>`}</button>`}).join('');
   let exos='';
   if(day.kind==='muscu'){exos=PROG[day.prog].ex.map((_,i)=>{const x=exOf(day.prog,i);return `<div style="display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)"><div class="num mut" style="width:22px;font-size:18px">${i+1}</div><div style="flex:1"><div style="font-size:15px;font-weight:600">${x.n}</div><div class="mut" style="font-size:13px">${repsLabel(x)} · repos ${mmss(x.rest)}</div></div><div style="font-size:14px;font-weight:700;color:${x.w===null?ORANGE:'#F3F5F7'};text-align:right">${short(wLabel(x,x.w))}</div></div>`}).join('')}
   const w0=dayDate(w,0),w6=dayDate(w,6);
@@ -487,7 +521,7 @@ function vProgramme(){
     <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">${days}</div>
     <div class="card" style="border-radius:22px;gap:12px">
       <div class="row"><div class="lbl" style="color:${colOf(day)}">${kindOf(day)}</div><div class="mut" style="font-size:13px">${cap(JOURS[dd.getDay()])} ${dd.getDate()} ${MOISC[dd.getMonth()]}</div></div>
-      <div><div style="font-size:24px;font-weight:800">${esc(titleOf(day))}</div><div class="mut" style="font-size:14px">${esc(subOf(day))}</div></div>${w*7+sel===TK?todayAction(day):''}${exos}
+      <div><div style="font-size:24px;font-weight:800">${esc(titleOf(day))}</div><div class="mut" style="font-size:14px">${esc(subOf(day))}</div></div>${slotActions(w*7+sel)}${exos}
     </div>
     <div class="mut" style="font-size:13px">Progression auto : quand toutes les séries atteignent le haut de la fourchette, l'app propose +2,5 kg (+1 kg pour l'isolation bras et épaules).</div>`;
 }
@@ -578,9 +612,9 @@ function vRunning(){
     const w0=dayDate(w,0),w6=dayDate(w,6),cur=w===cw,past=w<cw;
     const tc=/Test|Course/.test(PW.tag)?ORANGE:(/Récup|allégée|Transition/.test(PW.tag)?MUTED:BLUE);
     const rows=PW.days.map((d,i)=>{
-      const k=w*7+i,x=dayDate(w,i),dn=doneK(k),tod=k===TK,lab=DAYS_S[i]+' '+x.getDate();
+      const k=w*7+i,x=dayDate(w,i),dn=doneK(k),sk=stateK(k)==='skip',tod=k===TK,lab=DAYS_S[i]+' '+x.getDate();
       if(d.kind==='course'||d.kind==='test'){const c=d.kind==='test'?ORANGE:(d.optional?'#3C6E91':BLUE);
-        return `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:12px;background:${tod?'rgba(90,184,255,.10)':'transparent'};border-left:4px solid ${c}">
+        return `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:12px;background:${tod?'rgba(90,184,255,.10)':'transparent'};border-left:4px solid ${c};${sk?'opacity:.45;text-decoration:line-through':''}">
           <div class="mut" style="width:44px;flex:none;font-size:12px;font-weight:700;padding-top:2px">${lab}</div>
           <div style="flex:1"><div style="font-size:15px;font-weight:700;color:${c}">${esc(titleOf(d))}${d.optional&&!/optionnel/.test(subOf(d))?' <span class="mut" style="font-weight:500;font-size:12px">· optionnel</span>':''}</div><div class="mut" style="font-size:13px">${esc(subOf(d))}</div></div>
           ${dn?`<div style="flex:none;width:24px;height:24px;border-radius:12px;background:${LIME};display:flex;align-items:center;justify-content:center"><svg width="12" height="9" viewBox="0 0 16 12" aria-label="faite"><path d="M1.5 6.5l4 4 9-9" stroke="#0B0D10" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`:''}
