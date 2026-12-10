@@ -240,7 +240,7 @@ function wLabel(e,w){
   if(e.w==='pdc')return 'Poids du corps';
   if(w===null||w===undefined)return 'à définir';
   if(e.lest)return '+'+fmt(w)+' kg';
-  if(e.db)return '2 × '+fmt(w)+' kg';
+  if(e.db)return fmt(w)+' kg';
   if(e.bar)return fmt(w)+' kg (barre + '+fmt((w-20)/2)+'/côté)';
   return fmt(w)+' kg';
 }
