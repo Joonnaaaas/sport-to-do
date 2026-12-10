@@ -102,7 +102,7 @@ var PROG = {
     { n: 'Dips lestés', s: 3, lo: 8, hi: 10, w: 5, lest: true, step: 2.5, rest: 90 },
     { n: 'Face pull', s: 3, lo: 15, hi: 15, w: null, step: 1, rest: 60 },
     { n: 'Curl marteau + extension triceps', s: 3, lo: 12, hi: 12, w: null, step: 1, rest: 75 },
-    { n: 'Relevés de jambes suspendu', s: 3, lo: 10, hi: 10, w: 'pdc', rest: 60 }
+    { n: 'Circuit abdos', s: 3, lo: 40, hi: 40, w: 'pdc', rest: 20, circuit: { ex: ['Crunch', 'Criss cross', 'Russian twist avec ballon'], on: 40, off: 20 } }
   ]},
   H: { title: 'Haut du corps B', sub: 'Semaine récup · pas de jambes · 6 exercices', ex: [
     { n: 'Tractions', s: 3, lo: 8, hi: 10, w: 'pdc', rest: 90 },
@@ -245,7 +245,7 @@ function wLabel(e,w){
   return fmt(w)+' kg';
 }
 const short=s=>s.replace(/ \(.*\)/,'');
-const repsLabel=e=>e.s+' × '+(e.lo===e.hi?e.lo:e.lo+'–'+e.hi)+(e.unit||'');
+const repsLabel=e=>e.circuit?e.s+' tours · '+e.circuit.ex.length+' exos · '+e.circuit.on+' s / '+e.circuit.off+' s':e.s+' × '+(e.lo===e.hi?e.lo:e.lo+'–'+e.hi)+(e.unit||'');
 
 /* ---- état, gardé sur le téléphone ---- */
 const KEY='sporttodo-v1';
@@ -330,6 +330,9 @@ const A={
     S.last[e.n]=L.map(l=>l.r+(e.time?' s':'')).join(', ').replace(/^/,e.w==='pdc'?(e.time?'':'PDC × '):short(wLabel(e,L[0].w))+' × ');
     nextEx(s);
   },
+  cStart(){const s=S.sess,e=exOf(s.prog,s.cur);s.phase='circuit';s.cStep=0;s.cEnd=Date.now()+cInfo(e,0).dur*1000},
+  cNext(){const s=S.sess;s.cEnd=Date.now();cAdvance(s,exOf(s.prog,s.cur))},
+  cStop(){const s=S.sess;s.cStep++;cFinish(s,exOf(s.prog,s.cur))},
   skipEx(){const s=S.sess;s.logs[s.cur]=[];s.dec[s.cur]={tag:'skip',up:false};nextEx(s)},
   
   restart(){startSess(S.sess?S.sess.k:undefined)},
@@ -431,6 +434,30 @@ function slotActions(k){
   if(st==='coros')return `<div class="big" style="pointer-events:none;background:${LIME}">${CHECK}Done · COROS</div>`;
   return `<button type="button" class="big" data-a="mark" data-v="${k}" style="background:${st==='done'?LIME:BLUE}">${st==='done'?CHECK:''}Done</button>`+(st==='done'?'':skipBtn);
 }
+function cSteps(e){return e.s*e.circuit.ex.length*2-1}
+function cInfo(e,i){const n=e.circuit.ex.length,w=i%(n*2);return {round:Math.floor(i/(n*2)),ex:Math.floor(w/2),rest:w%2===1,dur:w%2===1?e.circuit.off:e.circuit.on}}
+function cAdvance(s,e){const T=cSteps(e);let moved=false;while(s.phase==='circuit'&&Date.now()>=s.cEnd){s.cStep++;moved=true;if(s.cStep>=T){cFinish(s,e);break}s.cEnd+=cInfo(e,s.cStep).dur*1000}return moved}
+function cFinish(s,e){const r=Math.min(e.s,cInfo(e,Math.max(0,s.cStep-1)).round+1);s.logs[s.cur]=[{w:null,r:r}];s.dec[s.cur]={tag:'=',up:false};S.last[e.n]=r+' tour'+(r>1?'s':'');s.phase='set';nextEx(s)}
+function vCircuit(s,e){
+  const C=e.circuit;
+  if(s.phase!=='circuit'){
+    return `<div><div class="lbl" style="color:${LIME}">Exercice ${s.cur+1} · finisher</div><div style="font-size:30px;font-weight:800;letter-spacing:-.6px;line-height:1.15">${e.n}</div><div class="mut" style="font-size:15px;margin-top:4px">${e.s} tours · ${C.on} s d’effort / ${C.off} s de repos</div></div>
+      <div class="card" style="gap:8px">${C.ex.map((x,i)=>`<div class="row" style="font-size:16px"><span><span class="num mut" style="font-size:18px;margin-right:10px">${i+1}</span>${esc(x)}</span><span class="mut">${C.on} s</span></div>`).join('')}</div>
+      <div class="mut" style="font-size:13px;text-align:center">≈ ${Math.round((e.s*C.ex.length*(C.on+C.off)-C.off)/60)} min · le minuteur enchaîne tout seul</div>
+      <button type="button" class="big" data-a="cStart" style="height:76px;border-radius:22px;font-size:20px"><svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 2l14 8-14 8z" fill="#0B0D10"/></svg>Lancer le circuit</button>
+      <button type="button" class="sec" data-a="skipEx" style="color:${MUTED}">Passer cet exercice</button>`;
+  }
+  const I=cInfo(e,s.cStep),left=Math.max(0,(s.cEnd-Date.now())/1000),nx=s.cStep+1<cSteps(e)?cInfo(e,s.cStep+1):null,col=I.rest?MUTED:LIME;
+  const dots=C.ex.map((_,i)=>`<div style="flex:1;height:8px;border-radius:4px;background:${i<I.ex||(i===I.ex&&I.rest)?LIME:(i===I.ex?'#F3F5F7':'#2E343D')}"></div>`).join('');
+  return `<div style="display:flex;flex-direction:column;gap:18px;align-items:center;padding-top:6px;text-align:center">
+    <div class="lbl">Tour ${I.round+1}/${e.s}</div>
+    <div style="display:flex;gap:6px;width:100%">${dots}</div>
+    <div><div class="lbl" style="color:${col}">${I.rest?'Repos':'Go !'}</div><div style="font-size:30px;font-weight:800;line-height:1.15">${I.rest?(nx?'Ensuite : '+esc(C.ex[nx.ex]):''):esc(C.ex[I.ex])}</div></div>
+    <div style="position:relative;width:240px;height:240px"><svg width="240" height="240" viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="104" fill="none" stroke="#262B33" stroke-width="14"/><circle id="ring" cx="120" cy="120" r="104" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(left/I.dur*653.5).toFixed(1)} 653.5" transform="rotate(-90 120 120)"/></svg>
+      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><div id="restT" class="num" style="font-size:80px;line-height:1">${Math.ceil(left)}</div></div></div>
+    <div class="g2" style="width:100%"><button type="button" class="sec" data-a="cNext" style="height:56px">Passer ›</button><button type="button" class="sec" data-a="cStop" style="height:56px;color:${MUTED}">Terminer</button></div>
+  </div>`;
+}
 function vSeance(){
   const s=sess();
   if(!s)return `<div class="row"><a class="round" href="#aujourdhui" aria-label="Retour">${'<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2L2 8l6 6" stroke="#F3F5F7" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</a></div>
@@ -438,7 +465,8 @@ function vSeance(){
   const P=PROG[s.prog],n=s.logs.length,e=exOf(s.prog,s.cur),isPdc=e.w==='pdc',done=s.phase==='done';
   const segs=s.logs.map((_,i)=>`<div style="height:5px;border-radius:3px;background:${i<s.cur||(i===s.cur&&done)?LIME:(i===s.cur?'#6B7A2A':'#262B33')}"></div>`).join('');
   let body='';
-  if(s.phase==='set'){
+  if(e.circuit&&s.phase!=='done'){body=vCircuit(s,e)}
+  else if(s.phase==='set'){
     let dots='';for(let k=0;k<e.s;k++)dots+=`<div style="width:26px;height:8px;border-radius:4px;background:${k<s.set?LIME:(k===s.set?'#F3F5F7':'#2E343D')}"></div>`;
     const wUnit=e.lest?'kg de lest':(e.db?'kg':(e.bar?'kg au total · '+fmt((s.cw-20)/2)+' kg/côté':(e.w===null?'kg · à définir':'kg')));
     body=`<div><div class="lbl" style="color:${LIME}">Exercice ${s.cur+1}</div><div style="font-size:30px;font-weight:800;letter-spacing:-.6px;line-height:1.15">${e.n}</div><div class="mut" style="font-size:15px;margin-top:4px">Objectif ${repsLabel(e)} · ${wLabel(e,e.w)}</div></div>
@@ -490,9 +518,9 @@ function vRecap(){
   if(!s)return `<div style="display:flex;align-items:center;gap:12px">${back}<div class="h1" style="font-size:26px">Récap</div></div><div class="mut">Aucune séance aujourd'hui.</div><a class="sec" href="#aujourdhui">Retour à l'accueil</a>`;
   const E=PROG[s.prog].ex,done=s.phase==='done';let sets=0,up=0;
   const rows=s.logs.map((L,i)=>{const x=exOf(s.prog,i);if(s.dec[i]&&s.dec[i].tag==='skip')return `<div class="card" style="border-radius:18px;padding:14px;gap:6px;opacity:.6"><div class="row"><div style="font-size:16px;font-weight:700">${x.n}</div><div style="font-size:12px;font-weight:700;color:#0B0D10;background:${MUTED};border-radius:6px;padding:3px 8px">Sauté</div></div></div>`;if(!L.length)return '';sets+=L.length;const dd=s.dec[i];if(dd&&dd.up)up++;
-    const tag=dd?(dd.up?'Prochaine fois '+dd.tag:(dd.tag==='='?'On garde':'Prochaine fois '+dd.tag)):'En cours',bg=dd?(dd.up?LIME:(dd.tag==='='?MUTED:ORANGE)):BLUE;
+    const tag=x.circuit&&dd?'Fait':dd?(dd.up?'Prochaine fois '+dd.tag:(dd.tag==='='?'On garde':'Prochaine fois '+dd.tag)):'En cours',bg=x.circuit&&dd?LIME:dd?(dd.up?LIME:(dd.tag==='='?MUTED:ORANGE)):BLUE;
     return `<div class="card" style="border-radius:18px;padding:14px;gap:6px"><div class="row"><div style="font-size:16px;font-weight:700">${x.n}</div><div style="font-size:12px;font-weight:700;color:#0B0D10;background:${bg};border-radius:6px;padding:3px 8px;white-space:nowrap">${tag}</div></div>
-      <div class="mut" style="font-size:14px">${L.map(l=>(l.w===null?(x.time?'':'PDC × '):short(wLabel(x,l.w))+' × ')+l.r+(x.time?' s':'')).join(' · ')}</div></div>`}).join('');
+      <div class="mut" style="font-size:14px">${x.circuit?L[0].r+' tour'+(L[0].r>1?'s':'')+' · '+x.circuit.ex.join(', '):L.map(l=>(l.w===null?(x.time?'':'PDC × '):short(wLabel(x,l.w))+' × ')+l.r+(x.time?' s':'')).join(' · ')}</div></div>`}).join('');
   return `<div style="display:flex;align-items:center;gap:12px">${back}<div><div class="mut" style="font-size:13px">${cap(JOURS[d.getDay()])} ${d.getDate()} ${MOISC[d.getMonth()]} · ${PROG[s.prog].title}</div><div class="h1" style="font-size:26px">Récap</div></div></div>
     <div style="font-size:13px;font-weight:700;color:${done?LIME:BLUE}">${done?'Séance terminée · '+hhmm(s.start)+' – '+hhmm(s.end):'En cours · exercice '+(s.cur+1)+' sur '+E.length}</div>
     <div class="g3">
@@ -528,7 +556,7 @@ function vProgramme(){
 }
 function exList(){
   const seen={},out=[];
-  [['A','Full Body A'],['B','Full Body B'],['U','Upper']].forEach(([p,g])=>PROG[p].ex.forEach(e=>{if(!seen[e.n]){seen[e.n]=1;out.push({n:e.n,g:g,e:e})}}));
+  [['A','Full Body A'],['B','Full Body B'],['U','Upper']].forEach(([p,g])=>PROG[p].ex.forEach(e=>{if(!e.circuit&&!seen[e.n]){seen[e.n]=1;out.push({n:e.n,g:g,e:e})}}));
   return out;
 }
 function seriesOf(n){
@@ -654,7 +682,11 @@ document.addEventListener('click',ev=>{
 });
 window.addEventListener('hashchange',render);
 setInterval(()=>{
-  const s=sess();if(!s||s.phase!=='rest'||route()!=='seance')return;
+  const s=sess();
+  if(s&&s.phase==='circuit'&&route()==='seance'){const e=exOf(s.prog,s.cur);if(cAdvance(s,e)){save();render();try{navigator.vibrate&&navigator.vibrate(300)}catch(x){}return}
+    const I=cInfo(e,s.cStep),left=Math.max(0,(s.cEnd-Date.now())/1000),t=document.getElementById('restT'),ring=document.getElementById('ring');
+    if(t)t.textContent=Math.ceil(left);if(ring)ring.setAttribute('stroke-dasharray',(left/I.dur*653.5).toFixed(1)+' 653.5');return}
+  if(!s||s.phase!=='rest'||route()!=='seance')return;
   const left=(s.restEnd-Date.now())/1000;
   if(left<=0){s.phase='set';save();render();try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}return}
   const t=document.getElementById('restT'),ring=document.getElementById('ring');
