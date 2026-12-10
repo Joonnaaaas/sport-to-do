@@ -85,14 +85,13 @@ const RACES = [
 const LIME='#C8F031',BLUE='#5AB8FF',ORANGE='#FF9A3C',MUTED='#A1A9B4';
 /* ==== PLAN : semaines mises à jour par la tâche du dimanche ==== */
 var PROG = {
-  A: { title: 'Full Body A', sub: 'Jambes lourdes · 8 exercices', ex: [
+  A: { title: 'Full Body A', sub: 'Jambes lourdes · 7 exercices', ex: [
     { n: 'Squat barre', s: 4, lo: 6, hi: 8, w: 55, bar: true, step: 2.5, rest: 90 },
     { n: 'Leg curl assis', s: 3, lo: 10, hi: 10, w: 35, step: 2.5, rest: 90 },
     { n: 'Tractions lestées', s: 4, lo: 6, hi: 8, w: 5, lest: true, step: 2.5, rest: 90 },
     { n: 'Développé incliné haltères', s: 3, lo: 8, hi: 10, w: 15, db: true, step: 2.5, rest: 90 },
     { n: 'Tirage horizontal', s: 3, lo: 10, hi: 10, w: 40, step: 2.5, rest: 90 },
     { n: 'Mollets debout', s: 3, lo: 12, hi: 15, w: 20, step: 2.5, rest: 60 },
-    { n: 'Mollets assis', s: 2, lo: 15, hi: 15, w: null, step: 2.5, rest: 60 },
     { n: 'Relevés de jambes suspendu', s: 3, lo: 10, hi: 12, w: 'pdc', rest: 60 }
   ]},
   U: { title: 'Upper', sub: 'Haut du corps · 7 exercices', ex: [
@@ -104,23 +103,21 @@ var PROG = {
     { n: 'Curl marteau + extension triceps', s: 3, lo: 12, hi: 12, w: null, step: 1, rest: 75 },
     { n: 'Circuit abdos', s: 3, lo: 40, hi: 40, w: 'pdc', rest: 20, circuit: { ex: ['Crunch', 'Criss cross', 'Russian twist avec ballon'], on: 40, off: 20 } }
   ]},
-  H: { title: 'Haut du corps B', sub: 'Semaine récup · pas de jambes · 6 exercices', ex: [
+  H: { title: 'Haut du corps B', sub: 'Semaine récup · pas de jambes · 5 exercices', ex: [
     { n: 'Tractions', s: 3, lo: 8, hi: 10, w: 'pdc', rest: 90 },
     { n: 'Tirage bas Smith', s: 3, lo: 10, hi: 10, w: null, step: 2.5, rest: 90 },
     { n: 'Écartés poulie', s: 3, lo: 12, hi: 12, w: null, step: 1, rest: 60 },
     { n: 'Curl unilatéral au banc', s: 3, lo: 10, hi: 10, w: 10, step: 1, rest: 60 },
-    { n: 'Planche latérale', s: 3, lo: 30, hi: 30, w: 'pdc', time: true, unit: ' s/côté', rest: 45 },
-    { n: 'Pallof press', s: 3, lo: 10, hi: 10, w: null, step: 1, unit: '/côté', rest: 45 }
+    { n: 'Planche latérale', s: 3, lo: 30, hi: 30, w: 'pdc', time: true, unit: ' s/côté', rest: 45 }
   ]},
-  B: { title: 'Full Body B', sub: 'Jambes légères · 8 exercices', ex: [
+  B: { title: 'Full Body B', sub: 'Jambes légères · 7 exercices', ex: [
     { n: 'Fentes bulgares', s: 3, lo: 8, hi: 8, w: 10, db: true, step: 2.5, unit: '/jambe', rest: 90 },
     { n: 'Hip thrust', s: 3, lo: 10, hi: 10, w: 50, bar: true, step: 2.5, rest: 90 },
     { n: 'Tractions', s: 3, lo: 8, hi: 10, w: 'pdc', rest: 90 },
     { n: 'Tirage bas Smith', s: 3, lo: 10, hi: 10, w: null, step: 2.5, rest: 90 },
     { n: 'Écartés poulie', s: 3, lo: 12, hi: 12, w: null, step: 1, rest: 60 },
     { n: 'Curl unilatéral au banc', s: 3, lo: 10, hi: 10, w: 10, step: 1, rest: 60 },
-    { n: 'Planche latérale', s: 3, lo: 30, hi: 30, w: 'pdc', time: true, unit: ' s/côté', rest: 45 },
-    { n: 'Pallof press', s: 3, lo: 10, hi: 10, w: null, step: 1, unit: '/côté', rest: 45 }
+    { n: 'Planche latérale', s: 3, lo: 30, hi: 30, w: 'pdc', time: true, unit: ' s/côté', rest: 45 }
   ]}
 };
 var DAYS_S = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
