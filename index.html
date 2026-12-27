@@ -62,22 +62,22 @@ nav a.on{color:var(--lime)}
 {
 /* ==== COROS : bloc mis à jour par la tâche du lundi ==== */
 const COROS = {
-  badge: 'COROS · 20 déc.',
-  km: '0 km', sorties: '0 sortie',
-  ratio: '0,23', recup: '100 %',
-  charge: 'Charge court terme 12 · long terme 52 · statut COROS : en baisse',
-  derniere: 'Aucune sortie depuis Valence (6 déc.)'
+  badge: 'COROS · 27 déc.',
+  km: '34,2 km', sorties: '3 sorties',
+  ratio: '0,57', recup: '100 %',
+  charge: 'Charge court terme 31 · long terme 54 · statut COROS : reprise',
+  derniere: 'Sam. 26 déc. · Lausanne · 8,00 km · 56:56 · 7:07/km · FC moy. 153'
 };
 /* Courses repérées comme faites dans COROS (dates AAAA-MM-JJ), rempli par Claude */
 const COROS_DONE = ["2026-12-05","2026-12-06","2026-12-23","2026-12-24","2026-12-26"];
 /* Records (Strava, meilleurs efforts) et prédictions COROS : prédictions mises à jour chaque dimanche */
-const PRED_DATE = 'COROS · 20 déc.';
-const FIT = { vo2: '61', seuil: '4:21/km' };
+const PRED_DATE = 'COROS · 27 déc.';
+const FIT = { vo2: '61', seuil: '4:22/km' };
 const RACES = [
-  { n: '5 km', pr: '20:23', prNote: 'pendant le 10 km de Payerne, 23.02.2025', pred: '20:48', goal: '20:00', gLab: '< 20:00' },
-  { n: '10 km', pr: '42:32', prNote: 'officiel, 10 km de Payerne, 23.02.2025', pred: '43:06', goal: '41:00', gLab: '< 41:00 (bonus < 40:00)' },
-  { n: 'Semi-marathon', pr: '1:34:40', prNote: 'Lausanne, oct. 2026', pred: '1:36:15', goal: '' },
-  { n: 'Marathon', pr: '3:46:07', prNote: 'Valence 2026 (officiel 3:48:08)', pred: '3:23:30', goal: '3:25:00', gLab: '< 3 h 25' },
+  { n: '5 km', pr: '20:23', prNote: 'pendant le 10 km de Payerne, 23.02.2025', pred: '20:57', goal: '20:00', gLab: '< 20:00' },
+  { n: '10 km', pr: '42:32', prNote: 'officiel, 10 km de Payerne, 23.02.2025', pred: '43:26', goal: '41:00', gLab: '< 41:00 (bonus < 40:00)' },
+  { n: 'Semi-marathon', pr: '1:34:40', prNote: 'Lausanne, oct. 2026', pred: '1:36:59', goal: '' },
+  { n: 'Marathon', pr: '3:46:07', prNote: 'Valence 2026 (officiel 3:48:08)', pred: '3:24:56', goal: '3:25:00', gLab: '< 3 h 25' },
   { n: 'Sierre-Zinal', pr: '4:31:11', prNote: 'officiel, 08.08.2026 (Touriste)', pred: '', goal: '4:15:00', gLab: '< 4 h 15' }
 ];
 /* ==== fin COROS ==== */
@@ -151,8 +151,8 @@ var PLAN = [
   { tag: 'Reprise (bis)', note: 'Semaine de Noël, et toujours zéro sortie depuis Valence : on refait une vraie semaine de reprise au lieu du tempo. Les 3 sorties comptent, décale-les si besoin autour des fêtes.',
     days: (function () { var d = std('Fartlek léger : 20 min facile + 6 × 1 min vif (≈ 4:15/km) / 1 min trot + 10 min facile', { kind: 'course', title: 'Sortie longue', sub: '1 h · facile, zone 2' });
       d[1] = { kind: 'course', title: 'Footing de reprise', sub: '35–40 min très facile · zone 2 · obligatoire cette semaine' }; return d; })() },
-  { tag: 'Construction', note: 'On commence à toucher l’allure 5 km (4:00/km).',
-    days: std('VMA courte : échauffement 15 min + 6 × 800 m à 4:00–4:05/km, récup 2 min trot', { kind: 'course', title: 'Sortie longue', sub: '1 h 30 · dont 20 min à 4:55–5:00/km en fin de sortie' }) },
+  { tag: 'Construction', note: 'Belle reprise à Noël (34 km), mais tout en facile après 3 semaines sans courir : on remet d’abord du seuil avant la VMA. Jeudi = 31 déc., décale au mercredi ou vendredi si besoin.',
+    days: std('Tempo : 15 min échauffement + 3 × 8 min à 4:20–4:25/km, récup 2 min trot', { kind: 'course', title: 'Sortie longue', sub: '1 h 30 · tout en facile, zone 2' }) },
   { tag: 'Construction', note: 'Semaine seuil : on renforce le moteur.',
     days: std('Seuil : échauffement 15 min + 20 min continu à 4:18–4:22/km + 10 min facile', { kind: 'course', title: 'Sortie longue', sub: '1 h 30 · tout en facile' }) },
   { tag: 'Spécifique', note: 'Grosse semaine qualité : allure cible 5 km.',
